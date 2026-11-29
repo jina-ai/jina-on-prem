@@ -10,6 +10,7 @@ import os
 import shutil
 from typing import Optional
 
+import numpy as np
 import torch
 
 import tasks
@@ -30,6 +31,8 @@ class SentenceTransformerFamily(Family):
     # that forwards model_kwargs straight to the model ctor, which rejects
     # unknown kwargs.
     model_kwargs: Optional[dict] = None
+    # Whether ``prompt_name`` is forwarded when an input is media; see encode.
+    prompts_media: bool = False
 
     def _load(self) -> None:
         from sentence_transformers import SentenceTransformer
@@ -96,11 +99,12 @@ class SentenceTransformerFamily(Family):
             # Per-token output is ragged -- one matrix per input, each with its
             # own token count -- so there is nothing for numpy to stack.
             kwargs["convert_to_numpy"] = False
-        # Only forward prompt_name when every input is a string: ST prepends
-        # ``prompts[prompt_name]`` to each input verbatim and would raise on
-        # PIL.Image / BytesIO / fused tuple items. Pure-multimodal calls keep
-        # working via the model's internal default.
-        if prompt_name is not None and all(isinstance(x, str) for x in inputs):
+        # Stock sentence-transformers prepends ``prompts[prompt_name]`` to each
+        # input verbatim and would raise on PIL.Image / BytesIO / fused items,
+        # so a family forwards it for media only when its own module takes it.
+        if prompt_name is not None and (
+            self.prompts_media or all(isinstance(x, str) for x in inputs)
+        ):
             kwargs["prompt_name"] = prompt_name
         return self.model.encode(inputs, **kwargs)
 
@@ -235,20 +239,32 @@ class EmbeddingsV5OmniFamily(EmbeddingsV5Family):
     """
 
     model_kwargs = {"default_task": "retrieval"}
+    # The checkpoint prefixes media with the task prompt too, inside the chat
+    # framing it wraps media in, and the hosted API does the same: an image is
+    # embedded as a query or a document exactly like a sentence. Its custom_st
+    # takes ``prompt_name`` for any input, so nothing has to be held back.
+    prompts_media = True
 
-    def _load(self) -> None:
-        super()._load()
-        # Force custom_st._build_eval_image_prompt into its bare-prompt fallback
-        # so image inputs emit `<|vision_start|><|image_pad|><|vision_end|>`
-        # directly; chat-template wrapping shifts last-token pooling and drops
-        # image cos vs api.jina.ai from ~1.0 to ~0.90 (issue #23).
-        processor = getattr(self.model[0], "processor", None)
-        if processor is None:
-            return
-        processor.chat_template = None
-        tokenizer = getattr(processor, "tokenizer", None)
-        if tokenizer is not None:
-            tokenizer.chat_template = None
+    def encode(self, inputs: list, task: Optional[str], prompt_name: Optional[str], **kwargs):
+        """Text rows and media rows go to the model in separate calls.
+
+        Handed a list holding any media, the checkpoint frames every row in it,
+        text included, so a sentence sent beside an image came back a different
+        vector from the same sentence sent alone. The hosted API frames media
+        only. Each row still gets its own vector, in the caller's order.
+        """
+        texts = [i for i, item in enumerate(inputs) if isinstance(item, str)]
+        if not texts or len(texts) == len(inputs):
+            return super().encode(inputs, task, prompt_name, **kwargs)
+        media = [i for i, item in enumerate(inputs) if not isinstance(item, str)]
+        rows = [None] * len(inputs)
+        for indices in (texts, media):
+            encoded = super().encode([inputs[i] for i in indices], task, prompt_name, **kwargs)
+            for index, row in zip(indices, encoded):
+                rows[index] = row
+        if all(isinstance(row, np.ndarray) and row.ndim == 1 for row in rows):
+            return np.stack(rows)
+        return rows
 
     def _task_kwargs(self, task: Optional[str]) -> dict:
         for module in self.model.modules():

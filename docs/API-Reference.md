@@ -203,6 +203,19 @@ curl -s http://localhost:8080/v1/embeddings \
 
 Text-only models return HTTP 400 with a helpful list of multimodal-capable model IDs if you send multimodal input.
 
+### PDF (v5-omni)
+
+The v5-omni models embed a PDF as one vector per page: each page is rendered to an image, and `data[i].index` is the page number, starting at 0. Send it as a `pdf_base64` part, or in any field that takes an image (a PDF is recognised by its bytes).
+
+```bash
+curl -s http://localhost:8080/v1/embeddings \
+  -H 'Content-Type: application/json' \
+  -d '{"input": {"type": "pdf_base64",
+                 "pdf_base64": {"base64": "<B64>", "mime_type": "application/pdf"}}}'
+```
+
+A PDF must be the only input in the request. Next to other inputs, or in a `content` block with other parts, it is refused with HTTP 422. The page limit, the size limit and the render resolution are in the model's `pdf` entry in `models/catalog.json`. Gemini's `embedContent` returns one embedding per content, so it takes a single-page PDF and refuses a longer one with HTTP 422. Other multimodal models refuse PDF with HTTP 400.
+
 ## Embedding tasks
 
 `task` is the high-leverage field. Embeddings optimized for retrieval differ from those for classification or clustering.

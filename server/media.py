@@ -1,8 +1,10 @@
 import base64
 import io
+import math
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass
 from typing import Union
 
 import catalog
@@ -72,6 +74,32 @@ VIDEO_MIMES = {
     "video/x-flv",
     "video/x-ms-wmv",
 }
+PDF_MIME = "application/pdf"
+
+
+@dataclass(frozen=True)
+class PdfDocument:
+    """A PDF as the caller sent it, not yet rendered.
+
+    Parsing only recognises it. Whether this model takes PDF, and whether the
+    PDF is alone in the request, are decided before a page is rendered, so a
+    refused request never pays for rasterising.
+    """
+
+    raw: bytes
+
+    def page_count(self) -> int:
+        """Read from the page tree, without rendering anything."""
+        import pypdfium2 as pdfium
+
+        try:
+            pdf = pdfium.PdfDocument(self.raw)
+        except pdfium.PdfiumError as e:
+            raise BadRequest(f"Invalid PDF file: {e}")
+        try:
+            return len(pdf)
+        finally:
+            pdf.close()
 
 
 def _decode_b64(b64_str: str) -> tuple:
@@ -234,6 +262,8 @@ def _detect_mime(raw: bytes, hint: str = "") -> str:
         return "video/mp4"
     if len(raw) >= 4 and raw[:4] == b"\x1a\x45\xdf\xa3":
         return "video/webm"
+    if raw[:5] == b"%PDF-":
+        return PDF_MIME
     return hint
 
 
@@ -242,8 +272,12 @@ def _bytes_to_st_input(raw: bytes, mime_hint: str = ""):
     Convert raw bytes to the input type expected by sentence-transformers encode().
     - image/* -> PIL.Image.Image
     - audio/* or video/* -> io.BytesIO (sentence-transformers accepts bytes/BytesIO)
+    - application/pdf -> PdfDocument, rendered later by ``rasterize_pdf``
     """
     mime = (_detect_mime(raw, mime_hint) or mime_hint).lower()
+
+    if mime == PDF_MIME:
+        return PdfDocument(raw)
 
     if mime in IMAGE_MIMES:
         from PIL import Image
@@ -267,6 +301,70 @@ def _bytes_to_st_input(raw: bytes, mime_hint: str = ""):
         return img
     except Exception:
         return io.BytesIO(raw)
+
+
+def rasterize_pdf(document: PdfDocument, limits: dict) -> list:
+    """One RGB image per page, rendered the way the hosted API renders them.
+
+    The hosted API uses poppler through pdf2image's defaults, which render the
+    MediaBox and size a page at ceil(points * dpi / 72). pdfium renders the
+    CropBox by default and lands a pixel over that when the product is a whole
+    number, so both are corrected here. poppler itself is a system binary these
+    images do not carry.
+
+    Every page is measured before any is rendered, so an oversized page anywhere
+    refuses the document before a bitmap is allocated.
+    """
+    import pypdfium2 as pdfium
+
+    if len(document.raw) > limits["max_bytes"]:
+        raise PayloadTooLarge(
+            f"PDF too large: {len(document.raw):,} bytes exceeds the "
+            f"{limits['max_bytes']:,} byte limit."
+        )
+    try:
+        pdf = pdfium.PdfDocument(document.raw)
+    except pdfium.PdfiumError as e:
+        raise BadRequest(f"Invalid PDF file: {e}")
+    try:
+        count = len(pdf)
+        if count == 0:
+            raise BadRequest("PDF has no pages.")
+        if count > limits["max_pages"]:
+            raise BadRequest(
+                f"PDF has too many pages: {count} (max: {limits['max_pages']})."
+            )
+        dpi = limits["dpi"]
+        sizes = []
+        for index in range(count):
+            page = pdf[index]
+            page.set_cropbox(*page.get_mediabox())
+            width, height = (math.ceil(points * dpi / 72 - 1e-6) for points in page.get_size())
+            if width * height * 3 > limits["max_decoded_bytes"]:
+                raise PayloadTooLarge(
+                    f"PDF page {index + 1} is too large to rasterize: "
+                    f"{width}x{height} px at {dpi} dpi. Reduce the page dimensions."
+                )
+            sizes.append((page, width, height))
+        from PIL import Image
+
+        images = []
+        for index, (page, width, height) in enumerate(sizes):
+            try:
+                image = page.render(scale=dpi / 72).to_pil()
+                images.append(image.crop((0, 0, width, height)).convert("RGB"))
+            except pdfium.PdfiumError as e:
+                raise BadRequest(f"Failed to render PDF page {index + 1}: {e}")
+            except Image.DecompressionBombError:
+                # Pillow's own pixel ceiling, which a model's byte limit can
+                # sit above: refused the same way, rather than as a 500.
+                raise PayloadTooLarge(
+                    f"PDF page {index + 1} is too large to rasterize: "
+                    f"{width}x{height} px at {dpi} dpi. Reduce the page dimensions."
+                )
+        return images
+    finally:
+        pdf.close()
 
 
 def _url_of(part: dict, key: str) -> str:
@@ -304,6 +402,7 @@ def _parse_content_part(part: dict) -> list:
     - {"type": "image_base64", "image_base64": "data:..." | {...}}
     - {"type": "audio_base64", "audio_base64": "data:..." | {...}}
     - {"type": "video_base64", "video_base64": "data:..." | {...}}
+    - {"type": "pdf_base64", "pdf_base64": "data:..." | {...}}
     - {"inlineData": {"mimeType": "...", "data": "..."}}             (Gemini format)
     """
     if not isinstance(part, dict):
@@ -340,6 +439,8 @@ def _parse_content_part(part: dict) -> list:
         return _parse_typed_base64(part, "audio_base64", "audio/wav")
     if t == "video_base64" or "video_base64" in part:
         return _parse_typed_base64(part, "video_base64", "video/mp4")
+    if t == "pdf_base64" or "pdf_base64" in part:
+        return _parse_typed_base64(part, "pdf_base64", PDF_MIME)
 
     raise BadRequest(f"Unknown content part type: '{t}'")
 

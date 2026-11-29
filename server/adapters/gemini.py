@@ -20,7 +20,8 @@ from pydantic import BaseModel, ConfigDict
 
 import engine
 import tasks
-from errors import BadRequest, JinaError, request_id
+from errors import BadRequest, JinaError, UnprocessableEntity, request_id
+from media import PdfDocument
 from media import _parse_content_part as parse_content_part
 from media import is_media
 
@@ -82,6 +83,7 @@ def embed_content(model_id: str, request: EmbedContentRequest):
     reject_foreign_model(model_id)
     config = request.config()
     item = content_item(request.content.model_dump())
+    _refuse_multi_page_pdf(item)
 
     vectors, n_tokens, _ = engine.embed(
         [item],
@@ -118,9 +120,9 @@ def batch_embed_contents(model_id: str, request: BatchEmbedRequest):
             config.get("outputDimensionality"),
             _truncate_of(config),
         )
-        groups.setdefault(key, []).append(
-            (position, content_item(sub.get("content", {})))
-        )
+        item = content_item(sub.get("content", {}))
+        _refuse_multi_page_pdf(item)
+        groups.setdefault(key, []).append((position, item))
 
     ordered: list = [None] * len(request.requests)
     n_tokens = 0
@@ -139,6 +141,24 @@ def batch_embed_contents(model_id: str, request: BatchEmbedRequest):
         "embeddings": [{"values": vector.tolist()} for vector in ordered],
         "usageMetadata": {"promptTokenCount": n_tokens, "promptTokenDetails": []},
     }
+
+
+def _refuse_multi_page_pdf(item) -> None:
+    """Gemini's envelope has one embedding per content, and a PDF is one per
+    page. Answering with the first page alone would be a 200 for a document
+    that was mostly never embedded. Counted before anything is rendered; a
+    model without PDF is left to ``engine.embed``, which refuses it and whose
+    image has no renderer to count with."""
+    if not isinstance(item, PdfDocument) or not engine.SPEC.pdf:
+        return
+    pages = item.page_count()
+    if pages > 1:
+        raise UnprocessableEntity(
+            f"A PDF of {pages} pages is {pages} embeddings, and this endpoint "
+            f"returns one per content. Send it to /v1/embeddings for one "
+            f"embedding per page.",
+            field="content",
+        )
 
 
 def _task_of(config: dict) -> Optional[str]:

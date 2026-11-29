@@ -14,4 +14,4 @@ peft>=0.10.0
 # Optional multimodal dependencies (omni models only):
 # librosa soundfile    # audio decoding (.wav, .mp3, .flac, .ogg)
 # av                   # video decoding (.mp4, .avi, .mov, .mkv, .webm)
-# pdf2image pypdfium2  # PDF rendering
+# pypdfium2            # PDF rendering

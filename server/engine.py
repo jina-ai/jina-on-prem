@@ -14,6 +14,7 @@ from typing import Any, Optional
 import numpy as np
 import torch
 
+import media
 import serialize
 import tasks
 import telemetry
@@ -487,6 +488,36 @@ def _refuse_over_length(lengths: list) -> None:
         )
 
 
+def _pdf_pages(items: list) -> list:
+    """A PDF becomes one input per page, the way the hosted API serves it.
+
+    It has to be the request's only input, and not fused with other parts:
+    one vector per page keeps ``index`` meaning "page" only when nothing else
+    shares the response, and a fused block has one vector to give, not one per
+    page. The hosted API refuses both with a 422. A one-element list, or a
+    content block holding the PDF alone, is accepted: Cohere's and Voyage's
+    ``inputs`` have no other spelling, and the parsers already reduce both to
+    the bare document.
+    """
+    def holds_pdf(item) -> bool:
+        parts = item if isinstance(item, list) else [item]
+        return any(isinstance(part, media.PdfDocument) for part in parts)
+
+    if not any(holds_pdf(item) for item in items):
+        return items
+    if not SPEC.pdf:
+        raise BadRequest(
+            f"PDF input is not supported by {settings.short_model_id}.", field="input"
+        )
+    if len(items) != 1 or not isinstance(items[0], media.PdfDocument):
+        raise UnprocessableEntity(
+            "PDFs can only be processed as single inputs, not in a list or "
+            "alongside other content. Send one PDF per request.",
+            field="input",
+        )
+    return media.rasterize_pdf(items[0], SPEC.pdf)
+
+
 def embed(
     items: list,
     task: Optional[str] = None,
@@ -515,6 +546,7 @@ def embed(
     _check_task(task)
     _check_dimensions(dimensions)
     extra = _check_extras(family, extra)
+    items = _pdf_pages(items)
     task, prompt_name = family.resolve_task(task)
     inputs, texts, per_row = _split_inputs(items)
     # One tokenizer pass, used three times: to refuse over-length input, for

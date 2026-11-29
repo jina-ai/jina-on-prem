@@ -46,6 +46,12 @@
       ],
       "api_endpoint": "/v1/embeddings",
       "paper": "https://arxiv.org/abs/2605.08384",
+      "pdf": {
+        "dpi": 150,
+        "max_pages": 512,
+        "max_bytes": 8388608,
+        "max_decoded_bytes": 268435456
+      },
       "deps": {
         "transformers": "==5.7.0",
         "sentence-transformers": "==5.6.0",
@@ -59,6 +65,7 @@
         "Pillow": "==13.0.0",
         "librosa": "==0.10.2",
         "av": "==12.3.0",
+        "pypdfium2": "==5.15.2",
         "flash-attn": null,
         "torchvision": "==0.23.0"
       },
@@ -114,6 +121,12 @@
       ],
       "api_endpoint": "/v1/embeddings",
       "paper": "https://arxiv.org/abs/2605.08384",
+      "pdf": {
+        "dpi": 150,
+        "max_pages": 512,
+        "max_bytes": 8388608,
+        "max_decoded_bytes": 1073741824
+      },
       "deps": {
         "transformers": "==5.7.0",
         "sentence-transformers": "==5.6.0",
@@ -127,6 +140,7 @@
         "Pillow": "==13.0.0",
         "librosa": "==0.10.2",
         "av": "==12.3.0",
+        "pypdfium2": "==5.15.2",
         "flash-attn": null,
         "torchvision": "==0.23.0"
       },

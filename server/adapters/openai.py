@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict
 import engine
 from config import settings
 from errors import BadRequest, JinaError
+from media import PdfDocument
 from media import _from_url_or_data as from_url_or_data
 
 from .jina import reject_foreign_model
@@ -136,6 +137,10 @@ def parse_message(message: dict) -> tuple:
         # image decoder on a caller's bytes.
         engine.require_multimodal()
         image = from_url_or_data(url)[0]
+        if isinstance(image, PdfDocument):
+            raise BadRequest(
+                "PDF is not a chat input. Render the pages you need and send them as images."
+            )
         parts.append({"type": "image", "image": image})
         images.append(image)
     return message.get("role", "user"), parts, images

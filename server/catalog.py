@@ -49,6 +49,9 @@ class ModelSpec:
     # Decoded-pixel ceiling for one image, checked from the header before any
     # bitmap exists. Unset means Pillow's own limit.
     max_image_pixels: Optional[int] = None
+    # How a PDF is rasterised and bounded; `media.rasterize_pdf` reads it.
+    # Present only on a model that embeds PDF, so its absence is the refusal.
+    pdf: Optional[dict] = None
     # Everything the vLLM family needs that differs between models: which
     # architectures to register, the engine arguments (sampling defaults and
     # the output ceiling among them), the serving options. Present only on
@@ -108,5 +111,6 @@ def spec_for(model_id: str) -> ModelSpec:
         extra_repos=tuple(entry["extra_repos"]) if entry.get("extra_repos") else None,
         max_media_bytes=entry.get("max_media_bytes"),
         max_image_pixels=entry.get("max_image_pixels"),
+        pdf=entry.get("pdf"),
         vllm=entry.get("vllm"),
     )
