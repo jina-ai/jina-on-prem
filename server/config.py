@@ -34,7 +34,9 @@ def _detect_device() -> str:
     return "cpu"
 
 
-MODEL_ID_FILE = "/model_cache/MODEL_ID"
+# The image's own model cache, or one mounted into the weights-free image.
+MODEL_DIR = os.environ.get("JINA_MODEL_DIR") or "/model_cache"
+MODEL_ID_FILE = os.path.join(MODEL_DIR, "MODEL_ID")
 
 
 def _model_id_from_env_or_cache() -> str:

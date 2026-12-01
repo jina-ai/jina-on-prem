@@ -17,7 +17,7 @@ or move to bigger GPU]
 |---|---|---|
 | Base | Wolfi, see [Bundling Guide -> Base image](Bundling-Guide#base-image) | Wolfi, with CUDA 12.6 from the PyTorch wheels |
 | Image size | under 2 GB for the v5 text models and the v3 / v3.5 rerankers; see [Published image sizes](#published-image-sizes) | the CPU image plus a few GB of CUDA runtime; 4-6 GB for the same models |
-| Needs GPU on host | no | for GPU inference, with NVIDIA driver 525+; without one it falls back to CPU (not `jina-ocr-v1`, which needs a GPU; see [Document OCR](#document-ocr-jina-ocr-v1)) |
+| Needs GPU on host | no | for GPU inference, with an NVIDIA driver that supports the image's CUDA (see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch)); without one it falls back to CPU (not `jina-ocr-v1`, which needs a GPU; see [Document OCR](#document-ocr-jina-ocr-v1)) |
 | Latency, single request (rough estimate) | 200-2000 ms | 10-200 ms |
 | Throughput, batched (rough estimate) | ~5-20 docs/s | 100-1000 docs/s |
 
@@ -279,7 +279,7 @@ To run two models (embed + rerank), copy the Deployment+Service blocks with diff
 Before deploying or transferring a bundle:
 
 - [ ] Host with Docker 24+ installed
-- [ ] (GPU) NVIDIA driver >= 525 (newer for `jina-ocr-v1`, see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch)), CUDA Container Toolkit installed (`nvidia-smi` works in container)
+- [ ] (GPU) `nvidia-smi`'s CUDA Version at or above the image's `ai.jina.cuda.version` label (see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch)), CUDA Container Toolkit installed (`nvidia-smi` works in container)
 - [ ] Disk: 2-3x the bundle size free
 - [ ] Port 8080 (or chosen port) free
 - [ ] Network plan: how does the calling app reach this host? localhost / LAN IP / internal DNS?

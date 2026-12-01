@@ -89,9 +89,9 @@ Emulated output is correct but the throughput is a fraction of native, so treat 
 
 ## CUDA mismatch
 
-**Symptom**: GPU container exits immediately with `forward compatibility was attempted on non supported HW`.
+**Symptom**: GPU container exits immediately with `forward compatibility was attempted on non supported HW`, or it starts and serves every request from the CPU, much slower than the GPU should be.
 
-**Cause**: host's NVIDIA driver is older than the CUDA the image carries. The GPU image ships CUDA 12.6, which runs on driver `>=525.60` through CUDA's minor-version compatibility. The image states its CUDA version in a label:
+**Cause**: host's NVIDIA driver is older than the CUDA the image carries. The image states its CUDA version in a label, and the host's driver has to support at least that version:
 
 ```bash
 docker inspect --format '{{ index .Config.Labels "ai.jina.cuda.version" }}' jina/MODEL:gpu
@@ -100,10 +100,10 @@ docker inspect --format '{{ index .Config.Labels "ai.jina.cuda.version" }}' jina
 **Fix**:
 
 ```bash
-nvidia-smi   # check the Driver Version line, NOT the CUDA version line
+nvidia-smi   # the CUDA Version line is the newest CUDA this driver supports
 ```
 
-If `<525`, either update the driver or use the CPU image (`:cpu` tag) which has no CUDA dependency.
+If it is lower than the image's label, either update the driver or use the CPU image (`:cpu` tag), which has no CUDA dependency.
 
 `jina-ocr-v1` is the exception: it is built on vLLM's image, whose CUDA is newer (read it from the same label), and it has no `:cpu` image to fall back to, so on an older driver, update the driver.
 

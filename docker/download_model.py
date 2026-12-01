@@ -99,46 +99,6 @@ for custom_st in glob.glob("/model_cache/**/custom_st.py", recursive=True):
             f.write(src)
         print(f"Patched {custom_st}: fixed default_task + trust_remote_code")
 
-# 2. modeling_eurobert.py: EuroBertModel.__init__ needs **kwargs
-#    because modeling_jina_embeddings_v5.py passes dtype= to from_pretrained,
-#    and transformers 4.48.x forwards unknown kwargs to __init__.
-for eurobert in glob.glob("/model_cache/**/modeling_eurobert.py", recursive=True):
-    with open(eurobert, "r") as f:
-        src = f.read()
-    original = src
-    old_init = '    def __init__(self, config: EuroBertConfig):\n        super().__init__(config)'
-    new_init = '    def __init__(self, config: EuroBertConfig, **kwargs):\n        super().__init__(config)'
-    src = src.replace(old_init, new_init)
-    if src != original:
-        with open(eurobert, "w") as f:
-            f.write(src)
-        print(f"Patched {eurobert}: added **kwargs to EuroBertModel.__init__")
-
-# 3. modeling_jina_embeddings_v5.py: multiple patches
-for modeling in glob.glob("/model_cache/**/modeling_jina_embeddings_v5.py", recursive=True):
-    with open(modeling, "r") as f:
-        src = f.read()
-    original = src
-    # 3a. PeftConfig -> LoraConfig
-    src = src.replace(
-        'from peft import PeftMixedModel, PeftConfig',
-        'from peft import PeftMixedModel, PeftConfig, LoraConfig'
-    )
-    src = src.replace(
-        'peft_config = PeftConfig.from_pretrained(',
-        'peft_config = LoraConfig.from_pretrained('
-    )
-    # 3b. Fix dtype -> torch_dtype for Qwen3Model.from_pretrained
-    #     transformers >=4.51.0 Qwen3Model doesn't accept 'dtype' kwarg
-    src = src.replace(
-        'dtype=kwargs.pop("dtype", torch.bfloat16)',
-        'torch_dtype=kwargs.pop("dtype", torch.bfloat16)'
-    )
-    if src != original:
-        with open(modeling, "w") as f:
-            f.write(src)
-        print(f"Patched {modeling}: PeftConfig->LoraConfig + dtype->torch_dtype")
-
 # Remove model-repo requirements.txt files from the HF cache.
 # transformers dynamic_module_utils auto-runs pip install from these at runtime,
 # which overwrites our pinned versions in an air-gap environment that still has

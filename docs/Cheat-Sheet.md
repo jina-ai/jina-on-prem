@@ -87,7 +87,7 @@ Which model is under which license: the License column of the [Model Catalog](Mo
 ## Pre-flight checklist
 
 - [ ] Docker 24+ installed on target host
-- [ ] (GPU) NVIDIA driver >= 525 (newer for `jina-ocr-v1`; see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch)), NVIDIA Container Toolkit, `nvidia-smi` works
+- [ ] (GPU) `nvidia-smi`'s CUDA Version at or above the image's `ai.jina.cuda.version` label (see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch)), NVIDIA Container Toolkit, `nvidia-smi` works
 - [ ] 2-3x bundle size disk free
 - [ ] Port 8080 (or chosen port) open
 - [ ] Channel agreed for transferring the `.tar.gz`
@@ -107,7 +107,7 @@ Which model is under which license: the License column of the [Model Catalog](Mo
 | `Error response: unauthorized` (on `docker pull`) | Not an auth problem - published images pull anonymously. No image exists at that name; check the Prebuilt column of the [Model Catalog](Model-Catalog) |
 | `no matching manifest for linux/arm64/v8` | Apple Silicon: add `--platform linux/amd64` to `pull` and `run` |
 | `bind: address already in use` | Map a different port: `-p 9090:8080` |
-| Container exits with CUDA error | Driver too old: `nvidia-smi` should show >=525, newer for `jina-ocr-v1`; see [Troubleshooting](Troubleshooting#cuda-mismatch) |
+| Container exits with CUDA error, or a GPU image runs on the CPU | Driver too old for the image's CUDA: compare `nvidia-smi`'s CUDA Version with the image's label; see [Troubleshooting](Troubleshooting#cuda-mismatch) |
 | `OOM` on GPU | Check [Model Catalog](Model-Catalog) VRAM; pick smaller model or bigger GPU |
 
 Full list: [Troubleshooting](Troubleshooting).

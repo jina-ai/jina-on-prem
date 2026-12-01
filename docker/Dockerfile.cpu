@@ -117,9 +117,11 @@ WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:${PATH}"
 
-# Chowned here because the server writes trust_remote_code modules into it, and
-# a later `chown -R` duplicates the layer. 65532 is the base's nonroot user, by
-# number so that Kubernetes runAsNonRoot can verify it.
+# Owned by the server's user in case transformers restages a trust_remote_code
+# module; the build pre-stages them all, so nothing is written here and a
+# read-only copy serves too. Chowned at COPY because a later `chown -R`
+# duplicates the layer. 65532 is the base's nonroot user, by number so that
+# Kubernetes runAsNonRoot can verify it.
 COPY --from=downloader --chown=65532:65532 /model_cache /model_cache
 
 # Server code, last: the only layer a code change rebuilds.

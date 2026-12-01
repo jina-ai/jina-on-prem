@@ -2,8 +2,8 @@
 # Phase 1, bundle: bakes model weights and model-specific deps into image.
 # Phase 2, deploy: runs fully offline, zero external network calls.
 #
-# torch and the CUDA runtime come from the PyTorch cu126 wheel index, which
-# ships CUDA as nvidia-*-cu12 packages, so the host supplies only the driver.
+# torch and the CUDA runtime come from a PyTorch wheel index (TORCH_INDEX below),
+# which ships CUDA as nvidia-*-cu12 packages, so the host supplies only the driver.
 # All model dependency versions are pinned in catalog.json and written to
 # model-requirements.txt at bundle time.
 
@@ -32,6 +32,16 @@ ARG BASE=public
 # libcrypto.so.4 that apk keeps for an unpinned python-3.11, and hashlib breaks.
 ARG PY_APK_VER=3.11.18-r1
 ARG OPENSSL_APK_VER=4.0.3-r8
+
+# The PyTorch wheel index decides which CUDA runtime the image ships, and torch
+# on a host driver older than that runtime runs on the CPU without an error. A
+# build for an older driver sets an older index plus the torch and torchvision
+# releases it carries, which then replace the catalog's pins. CUDA_VERSION is
+# the label that says which CUDA the image needs; keep it equal to the index.
+ARG TORCH_INDEX=cu126
+ARG TORCH_VERSION=""
+ARG TORCHVISION_VERSION=""
+ARG CUDA_VERSION=12.6
 
 # ---------------------------------------------------------------------------
 # Bases
@@ -71,15 +81,19 @@ RUN python -m venv --without-pip /opt/venv
 ENV PATH="/opt/venv/bin:${PATH}" \
     PIP_PYTHON=/opt/venv/bin/python
 
+ARG TORCH_INDEX
+ARG TORCH_VERSION
+ARG TORCHVISION_VERSION
 COPY docker/model-requirements.txt /tmp/model-requirements.txt
 RUN TORCH_VER=$(grep -i '^torch==' /tmp/model-requirements.txt | head -1 | sed 's/torch//') && \
     TV_VER=$(grep -i '^torchvision==' /tmp/model-requirements.txt | head -1 | sed 's/torchvision//') && \
-    pip install --no-cache-dir "torch${TORCH_VER}" "torchvision${TV_VER}" --index-url https://download.pytorch.org/whl/cu126
-# Held to the pins above as constraints: a dependency that wants another torch
-# would otherwise swap in PyPI's build, for a different CUDA, and leave
+    if [ -n "$TORCH_VERSION" ]; then TORCH_VER="==$TORCH_VERSION" TV_VER="${TORCHVISION_VERSION:+==$TORCHVISION_VERSION}"; fi && \
+    pip install --no-cache-dir "torch${TORCH_VER}" "torchvision${TV_VER}" --index-url "https://download.pytorch.org/whl/${TORCH_INDEX}" && \
+    printf 'torch%s\ntorchvision%s\n' "$TORCH_VER" "$TV_VER" > /tmp/torch-constraints.txt
+# Held to the versions above as constraints: a dependency that wants another
+# torch would otherwise swap in PyPI's build, for a different CUDA, and leave
 # torchvision mismatched. With them it fails the build instead.
-RUN grep -iE '^(torch|torchvision)==' /tmp/model-requirements.txt > /tmp/torch-constraints.txt; \
-    grep -v '^\s*#' /tmp/model-requirements.txt | grep -v '^\s*$' | \
+RUN grep -v '^\s*#' /tmp/model-requirements.txt | grep -v '^\s*$' | \
     grep -iv '^torch' | grep -iv '^flash-attn' | \
     xargs --no-run-if-empty pip install --no-cache-dir -c /tmp/torch-constraints.txt
 
@@ -117,9 +131,10 @@ COPY docker/download_model.py docker/verify_staging.py /tmp/
 RUN python /tmp/download_model.py
 
 # ---------------------------------------------------------------------------
-# Stage 3: Runtime image
+# Stage 3: Runtime image without the weights
 # No RUN: the official base is distroless, with no shell to run one in, so
-# everything arrives by COPY.
+# everything arrives by COPY. Built on its own (`--target runtime`) this is the
+# weights-free image, which serves a model cache mounted at JINA_MODEL_DIR.
 # ---------------------------------------------------------------------------
 FROM runtime-${BASE} AS runtime
 
@@ -146,12 +161,6 @@ WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:${PATH}"
 
-# Chowned here because the server writes trust_remote_code modules into it, and
-# a later `chown -R` duplicates the layer. 65532 is the base's nonroot user, by
-# number so that Kubernetes runAsNonRoot can verify it.
-COPY --from=downloader --chown=65532:65532 /model_cache /model_cache
-
-# Server code, last: the only layer a code change rebuilds.
 COPY models/catalog.json /app/catalog.json
 COPY server/ /app/
 
@@ -175,9 +184,10 @@ LABEL org.opencontainers.image.source=https://github.com/jina-ai/jina-on-prem
 LABEL org.opencontainers.image.description="Jina AI air-gapped embedding/reranker model - GPU variant"
 LABEL org.opencontainers.image.licenses=Apache-2.0
 LABEL com.nvidia.volumes.needed="nvidia_driver"
-# The CUDA runtime the wheel index above vendors. No tag carries it, and the
-# driver on the customer's host has to support it.
-LABEL ai.jina.cuda.version="12.6"
+# The CUDA runtime the wheel index above vendors. The driver on the customer's
+# host has to support it.
+ARG CUDA_VERSION
+LABEL ai.jina.cuda.version="${CUDA_VERSION}"
 
 USER 65532
 
@@ -188,6 +198,21 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=5)"]
 
 # The base's ENTRYPOINT is the system interpreter, which would take this CMD as
-# its arguments. config.py reads /model_cache/MODEL_ID when JINA_MODEL_ID is unset.
+# its arguments. config.py reads MODEL_ID from the model cache when JINA_MODEL_ID is unset.
 ENTRYPOINT []
 CMD ["/opt/venv/bin/python", "app.py"]
+
+# ---------------------------------------------------------------------------
+# Stage 4: Model image, the runtime image plus the weights
+# The weights go last, so every image built from one requirements set shares
+# all the layers below them: the weights-free image is a prefix of each. The
+# price is that a server code change copies the weights again.
+# ---------------------------------------------------------------------------
+FROM runtime AS model
+
+# Owned by the server's user in case transformers restages a trust_remote_code
+# module; the build pre-stages them all, so nothing is written here and a
+# read-only copy serves too. Chowned at COPY because a later `chown -R`
+# duplicates the layer. 65532 is the base's nonroot user, by number so that
+# Kubernetes runAsNonRoot can verify it.
+COPY --from=downloader --chown=65532:65532 /model_cache /model_cache

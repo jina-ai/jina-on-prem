@@ -98,6 +98,11 @@ def _patch_transformers() -> None:
         pass
 
 
+# A model cache mounted into the weights-free image takes the place of the
+# image's own. huggingface_hub reads HF_HOME once, when it is first imported.
+if os.environ.get("JINA_MODEL_DIR"):
+    os.environ["HF_HOME"] = os.environ["JINA_MODEL_DIR"]
+
 # Both must run before transformers is imported anywhere else in the process.
 _register_dynamic_module_dirs()
 _patch_transformers()
