@@ -55,7 +55,7 @@ How the pieces fit together, for engineers integrating or debugging jina-on-prem
   ├─────────────────────────────────────────────────────────┤
   │  CODE        custom model code, patched for offline     │
   ├─────────────────────────────────────────────────────────┤
-  │  WEIGHTS     model weights + tokenizer   (500 MB - 10 GB)│
+  │  WEIGHTS     model weights + tokenizer (0.5 GB - 17.5 GB) │
   ├─────────────────────────────────────────────────────────┤
   │  DEPS        pinned Python deps from catalog.json       │
   ├─────────────────────────────────────────────────────────┤
@@ -77,11 +77,11 @@ Critical detail: **the model's own `requirements.txt`** (shipped in some HF repo
    ────────────────────────────────────────────────────────────────
    Jina API client        ──►  POST /v1/embeddings           ┐
    OpenAI SDK             ──►  POST /v1/embeddings           │
-   Voyage SDK             ──►  POST /v1/multimodalembeddings │
+   Voyage SDK             ──►  POST /v1/embeddings, /v1/multimodalembeddings │
    Cohere SDK             ──►  POST /v2/embed                ├──►  FastAPI server
    Google AI SDK          ──►  POST /v1/models/X:embedContent│         │
    reranker client        ──►  POST /v1/rerank, /v2/rerank   │         ▼
-   reader / VLM / OCR     ──►  POST /v1/chat/completions     │   model.encode()
+   reader / OCR           ──►  POST /v1/chat/completions     │   model.encode()
    decision               ──►  POST /v1/decisions            │
    ES inference           ──►  service: openai | cohere      ┘
                                                                        │
@@ -109,8 +109,7 @@ sequenceDiagram
     Build->>Build: patch code for offline
     Build->>Build: delete model's requirements.txt
     Build->>Image: bake weights + deps + env
-    Note over Image: HF_HUB_OFFLINE=1
-TRANSFORMERS_OFFLINE=1
+    Note over Image: HF_HUB_OFFLINE=1, TRANSFORMERS_OFFLINE=1
 
     Image->>Deploy: transfer .tar.gz (one-time)
     Deploy->>Deploy: docker load + docker run
@@ -153,7 +152,7 @@ jina-on-prem/
   - verify_staging.py        build gate: trust_remote_code files already staged
 - server/
   - app.py                   FastAPI app: mounts the adapters, license gate, /health
-  - adapters/                one module per wire contract: Jina, OpenAI, Voyage, Cohere, Gemini
+  - adapters/                one module per wire contract: Jina, OpenAI, Voyage, Cohere, Gemini, decisions
   - families/                one class per model runtime: load, task mapping, inference
   - engine.py                the loaded model's lifecycle and the inference verbs
   - batching.py              cross-request batching for the embedding path
@@ -163,7 +162,6 @@ jina-on-prem/
   - vllm_serving.py          mounts vLLM's own chat route for a vLLM-served chat model
   - vllm_plugin.py           registers a checkpoint's own model classes with vLLM
   - (other modules)          config, catalog lookup, media decoding, serialization, errors
-  - requirements.txt         deps for `serve` mode; images pin their own in the Dockerfiles
 - k8s/
   - jina-on-prem.yaml        Kubernetes manifest: Deployment, Service, HPA, optional Ingress
 - examples/
@@ -182,7 +180,7 @@ jina-on-prem/
 
 ## What's intentionally NOT in scope
 
-- **LLM chat / generation** (with a few exceptions: ReaderLM, jina-vlm, and `jina-ocr-v1`, which reads a page image into Markdown). Use Ollama, vLLM, or LocalAI for chat models.
+- **LLM chat / generation** (with two exceptions: ReaderLM for HTML-to-Markdown and `jina-ocr-v1`, which reads a page image into Markdown). Use Ollama, vLLM, or LocalAI for chat models.
 - **Distributed inference** across multiple GPUs. Each container is a single GPU. For more throughput, run more containers.
 - **Fine-tuning**. Bundles serve as-is.
 - **Streaming responses**, except on a model served on vLLM such as `jina-ocr-v1`, whose chat route is vLLM's own and streams. Embeddings, reranking and decisions are batch operations.

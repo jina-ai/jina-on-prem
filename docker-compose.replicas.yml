@@ -22,6 +22,7 @@
 x-replica: &replica
   image: jina/${MODEL:-jina-embeddings-v5-text-nano}:${RUNTIME:-cpu}
   restart: unless-stopped
+  shm_size: 2g
 
 services:
   jina-1:
@@ -45,7 +46,11 @@ services:
     #           capabilities: [gpu]
 
   nginx:
-    image: nginx:alpine
+    # nginx 1.27+ is needed for `resolve` in nginx-replicas.conf. Pin by digest
+    # and load this image onto the air-gapped host before `compose up`:
+    #   docker pull nginx:1.27.3@sha256:bc2f6a7c8ddbccf55bdb19659ce3b0a92ca6559e86d42677a5a02ef6bda2fcef
+    #   docker save nginx:1.27.3@sha256:bc2f6a7c8ddbccf55bdb19659ce3b0a92ca6559e86d42677a5a02ef6bda2fcef | gzip > nginx.tar.gz
+    image: nginx:1.27.3@sha256:bc2f6a7c8ddbccf55bdb19659ce3b0a92ca6559e86d42677a5a02ef6bda2fcef
     ports:
       - "${PORT:-8080}:8080"
     volumes:

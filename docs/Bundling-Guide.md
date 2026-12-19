@@ -33,10 +33,20 @@ Output: a single self-contained `.tar.gz`. Bundle once, transfer, run forever of
 | Docker 24+ with BuildKit | comes with modern Docker |
 | Python 3.10+ | CLI is single-file, stdlib only |
 | Disk: 100 GB or more | enough for one or two models, including the BuildKit cache; bundling the whole catalog takes several hundred GB |
-| Network | bundle phase pulls weights from Hugging Face |
+| Network | see Required outbound access below |
 | For GPU bundles | no GPU needed at build time; CUDA comes from the PyTorch wheels |
 
-![bundle](images/cli-bundle.svg)
+![bundle](images/cli-bundle-plan.svg)
+
+Required outbound access during a connected build:
+
+| Build | Hosts |
+|---|---|
+| Transformers images (all) | `huggingface.co`, `cgr.dev`, Wolfi package indexes (`packages.wolfi.dev/os`, `apk.cgr.dev/chainguard`), PyPI, `download.pytorch.org` |
+| vLLM images (`jina-ocr-v1`, `jina-decision-v1`) | the same, plus Docker Hub for `vllm/vllm-openai` |
+| Official base stage only | `docker.elastic.co` |
+
+A gated Hugging Face repository also needs `HF_TOKEN`. Behind a firewall, allow-list these hosts before starting a build.
 
 ## Bundle on your own machine
 
@@ -117,7 +127,7 @@ If unsure, build both. The runtime host decides which to load.
 
 ## Base image
 
-A bundle builds on Chainguard's `cgr.dev/chainguard/wolfi-base`, which anyone can pull, and installs Python 3.11 from Wolfi's package repository. The base is pinned by digest in `docker/Dockerfile.cpu` and `docker/Dockerfile.gpu`, and so are the `python-3.11` package and the OpenSSL it was built against, by version, to what the prebuilt images carry: a bundle runs the same interpreter as a prebuilt image rather than whatever Wolfi published on the day it is built. Wolfi keeps older package versions available but does not promise to; a pin that no longer resolves fails the build at `apk add`, and the fix is the current Dockerfiles. The build machine needs to reach `cgr.dev` and `apk.cgr.dev`, as well as the Python package indexes, `download.pytorch.org` for the torch wheels, and Hugging Face.
+A bundle builds on Chainguard's `cgr.dev/chainguard/wolfi-base`, which anyone can pull, and installs Python 3.11 from Wolfi's package repository. The base is pinned by digest in `docker/Dockerfile.cpu` and `docker/Dockerfile.gpu`, and so are the `python-3.11` package and the OpenSSL it was built against, by version, to what the prebuilt images carry: a bundle runs the same interpreter as a prebuilt image rather than whatever Wolfi published on the day it is built. Wolfi keeps older package versions available but does not promise to; a pin that no longer resolves fails the build at `apk add`, and the fix is the current Dockerfiles. The build machine needs to reach `cgr.dev`, the Wolfi package indexes (`packages.wolfi.dev/os` and `apk.cgr.dev/chainguard`), the Python package indexes, `download.pytorch.org` for the torch wheels, and Hugging Face. vLLM images also need Docker Hub.
 
 The prebuilt images use the same Dockerfiles on a distroless variant of the Wolfi Python base. Everything after the base is the same file, so a bundle installs the same Python packages. What differs is the operating system layer: a bundle keeps `wolfi-base`'s shell and `apk`, so an image scanner lists a few more packages in it than in a prebuilt image.
 
@@ -176,7 +186,7 @@ That's the entire air-gapped deploy. The image has `HF_HUB_OFFLINE=1` and `TRANS
 - Reranker models load as `CrossEncoder`, not `SentenceTransformer`. Handled in the server, relevant only if you `serve` directly.
 - v5-omni and v5.1-omni models need ~30 GB free disk during build.
 - The bundle deletes each model repo's `requirements.txt` to prevent runtime auto-upgrade. This is intentional.
-- A GPU bundle can run for the better part of an hour, so run it under `nohup` or `tmux`. On a preemptible or spot instance it will otherwise die with your session. Docker images survive a reboot; `/tmp` does not, so write build logs somewhere persistent.
+- A GPU bundle can run for the better part of an hour, so run it under `nohup` or `tmux` and write the output tarball and log to persistent disk. On a preemptible or spot instance it will otherwise die with your session.
 
 ## Next
 

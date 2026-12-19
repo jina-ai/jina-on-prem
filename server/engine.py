@@ -5,6 +5,7 @@ Routes call in here; ``families`` decides what actually happens per model.
 
 import itertools
 import logging
+import os
 import re
 import threading
 import time
@@ -34,6 +35,13 @@ logger = logging.getLogger(__name__)
 
 # Resolved at import so an unknown JINA_MODEL_ID fails before the server binds.
 SPEC = spec_for(settings.model_id)
+
+# `serve --local-path` points a catalog model at weights on disk instead of the
+# baked snapshot. Keep the catalog spec (runtime, family, media limits, tasks)
+# and replace only the directory the loader reads.
+if os.environ.get("JINA_MODEL_PATH"):
+    from dataclasses import replace
+    SPEC = replace(SPEC, hf_repo=os.environ["JINA_MODEL_PATH"])
 
 # Rendered into the text-only rejection message below. The capability test
 # itself is spec.modality, not membership of this list.

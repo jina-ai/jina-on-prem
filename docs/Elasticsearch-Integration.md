@@ -1,5 +1,7 @@
 Elasticsearch calls jina-on-prem through its [inference API](https://www.elastic.co/docs/api/doc/elasticsearch/group/endpoint-inference). You register the container once as an inference endpoint, and from then on Elasticsearch sends it text at index time and at query time. Your application only talks to Elasticsearch.
 
+![Elasticsearch request flow](images/elasticsearch-flow.svg)
+
 jina-on-prem speaks the protocols of two services Elasticsearch already has built in:
 
 | Model type | Elasticsearch `service` | Task type | Path on the container |
@@ -8,6 +10,12 @@ jina-on-prem speaks the protocols of two services Elasticsearch already has buil
 | Rerankers | `cohere` | `rerank` | `/v1/rerank` or `/v2/rerank` |
 
 Every request on this page was run end to end against Elasticsearch 9.5.3 and 9.0.8, with `jina-embeddings-v5-text-nano` and `jina-reranker-v3.5` on CPU.
+
+## Limits in Elasticsearch
+
+- **Text embeddings and rerankers only.** Elasticsearch's local `openai` inference service for `text_embedding` accepts text. Multimodal inputs such as images, audio and PDF cannot be sent through that service today; [elastic/elasticsearch#147906](https://github.com/elastic/elasticsearch/issues/147906) was closed as not planned. The `jinaai` inference service is hosted-cloud only. Calling a multimodal container directly from your application works, but wiring it into `semantic_text` needs a proxy you maintain.
+- **No `document_extraction` on an air-gapped cluster.** That task type calls Jina Reader through EIS or Cloud Connect, and Elasticsearch does not accept a custom endpoint for an open-source Reader. `jina-ocr-v1` can be called directly from an application to turn page images into Markdown and then indexed with the embedding endpoint, but it is not the `document_extraction` task.
+- **ReaderLM is not Jina Reader.** `ReaderLM-v2` and `reader-lm-*` are HTML-to-Markdown generation models served at `/v1/chat/completions`. They are not the Reader product and are not called by `document_extraction`.
 
 ## Before you start
 

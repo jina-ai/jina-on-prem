@@ -8,7 +8,7 @@
 # to reach huggingface.co, api.jina.ai and DNS.
 #
 # The endpoint comes from the container's own /health, not from the image name:
-# jina-colbert-* serves /v1/rerank and the reader/vlm models serve
+# jina-colbert-* serves /v1/rerank and the reader models serve
 # /v1/chat/completions, neither of which matches a "reranker" substring.
 #
 # Inputs are real prose, long enough to exercise batching and tokenization. A
@@ -77,6 +77,52 @@ if endpoint == "/v1/embeddings":
             failures.append("embedding is all zeros")
     if not body.get("usage", {}).get("total_tokens"):
         failures.append("usage.total_tokens missing or zero")
+    if health.get("multimodal"):
+        # Omni models ship extra decoders (Pillow, av, librosa, pypdfium2). Exercise
+        # each media path here so a missing shared library fails the air-gap gate.
+        import base64, io, math, struct, wave
+        from PIL import Image
+        img = Image.new("RGB", (64, 64), "#e85d22")
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        image_b64 = base64.b64encode(buf.getvalue()).decode()
+        wav = io.BytesIO()
+        with wave.open(wav, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+            w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / 16000))) for i in range(8000)))
+        audio_b64 = base64.b64encode(wav.getvalue()).decode()
+        pdf_objects = [
+            b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length 44 >>\nstream\nBT /F1 18 Tf 20 100 Td (Offline PDF test) Tj ET\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]
+        pdf = bytearray(b"%PDF-1.4\n")
+        offsets = [0]
+        for number, obj in enumerate(pdf_objects, 1):
+            offsets.append(len(pdf))
+            pdf.extend(f"{number} 0 obj\n".encode() + obj + b"\nendobj\n")
+        xref = len(pdf)
+        pdf.extend(f"xref\n0 {len(pdf_objects) + 1}\n0000000000 65535 f \n".encode())
+        for off in offsets[1:]:
+            pdf.extend(f"{off:010d} 00000 n \n".encode())
+        pdf.extend(f"trailer\n<< /Size {len(pdf_objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+        pdf_b64 = base64.b64encode(bytes(pdf)).decode()
+        probes = {
+            "image": {"input": [{"type": "image_base64", "image_base64": {"base64": image_b64, "mime_type": "image/png"}}]},
+            "audio": {"input": [{"type": "audio_base64", "audio_base64": {"base64": audio_b64, "mime_type": "audio/wav"}}]},
+            "pdf": {"input": [{"type": "pdf_base64", "pdf_base64": {"base64": pdf_b64, "mime_type": "application/pdf"}}]},
+        }
+        for kind, payload in probes.items():
+            media_body = post(endpoint, payload)
+            media_data = media_body.get("data") or []
+            if not media_data:
+                failures.append(f"{kind} embedding returned no data")
+            for item in media_data:
+                vector = item.get("embedding") or item.get("embeddings")
+                if not vector or (isinstance(vector[0], float) and all(v == 0.0 for v in vector)):
+                    failures.append(f"{kind} embedding is missing or all zeros")
 elif endpoint == "/v1/rerank":
     body = post(endpoint, {"query": QUERY, "documents": DOCS, "top_n": 5})
     for key in ("model", "object", "usage", "results"):
@@ -136,6 +182,12 @@ elif endpoint == "/v1/decisions":
         failures.append(f"score answer malformed: {severity}")
     if set(severity.get("probabilities", {})) != {"0", "1", "2", "3", "4"}:
         failures.append(f"score probabilities keys: {severity.get('probabilities')}")
+    alias = post("/v1/systemone", {
+        "state": "Build failed after the API key rotation.",
+        "questions": {"blocked": {"type": "noul", "instructions": "Is the customer blocked?"}},
+    })
+    if set(alias.get("answers", {})) != {"blocked"} or alias.get("answers", {}).get("blocked", {}).get("type") != "noul":
+        failures.append(f"/v1/systemone alias malformed: {alias}")
 elif endpoint == "/v1/chat/completions":
     content = "Summarise in one sentence why batching matters for LLM inference."
     if health.get("multimodal"):

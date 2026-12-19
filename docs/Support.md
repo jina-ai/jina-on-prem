@@ -19,7 +19,7 @@ The more of this you can share, the less back-and-forth:
 
 ```bash
 # Which image, exactly
-docker inspect --format '{{index .RepoDigests 0}}' <image>
+docker inspect --format '{{.Id}} {{.RepoDigests}}' <image>
 
 # What the server thinks it is
 curl -s http://localhost:8080/health

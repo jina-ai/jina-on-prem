@@ -69,10 +69,12 @@ RUN pip install --no-cache-dir --no-deps /tmp/vllm-plugin && rm -rf /tmp/vllm-pl
     HF_HUB_OFFLINE=1 python3 -c "\
 from vllm.plugins import load_general_plugins; load_general_plugins(); \
 from vllm import ModelRegistry; import vllm_plugin; from config import settings; \
+from transformers.decision.configuration_utils import DecisionConfig; \
 names = vllm_plugin.architectures(settings.model_id); \
 missing = [n for n in names if n not in ModelRegistry.get_supported_archs()]; \
 assert not missing, f'{missing} never reached the registry'; \
-print(f'vLLM plugin registered {sorted(names) or \"nothing (built-in architecture)\"}')"
+print(f'vLLM plugin registered {sorted(names) or \"nothing (built-in architecture)\"}'); \
+print('transformers decision API available')"
 
 # ---------------------------------------------------------------------------
 # Runtime
@@ -123,8 +125,8 @@ LABEL ai.jina.cuda.version="13.2"
 
 EXPOSE 8080
 
-# A long start period: the engine compiles and captures CUDA graphs before it
-# is ready, and on a smaller card that is minutes rather than seconds.
+# A long start period: OCR compiles and captures CUDA graphs and decision
+# loads its 17.5 GB checkpoint eagerly; either can take minutes on an L4.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=600s --retries=5 \
     CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=5)"]
 

@@ -86,6 +86,18 @@ def spec_for(model_id: str) -> ModelSpec:
     short_id = model_id.split("/")[-1] if "/" in model_id else model_id
     entry = _catalog.get(short_id) or _catalog.get(model_id)
     if entry is None:
+        # Also resolve by the full hf_repo recorded in the catalog (the
+        # quantized decision checkpoint id differs from its catalog id).
+        entry = next(
+            (
+                m
+                for m in _catalog.values()
+                if m.get("hf_repo") == model_id
+                or m.get("hf_repo", "").split("/")[-1] == short_id
+            ),
+            None,
+        )
+    if entry is None:
         raise ValueError(
             f"Model '{short_id}' not found in catalog. "
             f"Known models: {sorted(_catalog)}"

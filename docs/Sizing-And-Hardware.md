@@ -23,7 +23,21 @@ or move to bigger GPU]
 
 The latency and throughput rows are rough estimates that vary with model, input length and hardware; measure on your own.
 
-**Rule of thumb** (a rough guide, not a measurement): < 10 QPS sustained -> CPU is fine and a lot cheaper. > 10 QPS or latency-sensitive interactive use -> GPU.
+As a rough guide, under 10 QPS sustained CPU is fine and cheaper; above 10 QPS or for interactive latency use a GPU. Measure on your own workload.
+
+## Supported platforms
+
+| Platform | Status |
+|---|---|
+| Linux x86_64 with Docker 24+ | Supported; all prebuilt images are `linux/amd64` |
+| CPU images | Any x86_64 Linux host |
+| NVIDIA L4, A10G, A100, H100, RTX PRO 6000 | Supported GPU targets, subject to the image's CUDA label and driver; OCR throughput on H100 has not been measured on-prem |
+| NVIDIA DGX Spark / GB10, Grace, other ARM64 GPU hosts | Not supported by prebuilt images; build a native arm64 image with a Blackwell-capable CUDA and PyTorch stack after validation |
+| Docker Compose, Kubernetes | Supported; sample manifests in the repo; Kubernetes needs the NVIDIA device plugin |
+| Podman / OpenShift | The image is a normal OCI image; rootless Podman needs CDI (`--device nvidia.com/gpu=all`) instead of Docker's `--gpus all`, and OpenShift needs an SCC that permits UID 65532 and writable `/tmp` |
+| Offline registry | Tag and push the loaded `jina/<model>:<runtime>` image to your internal registry with `skopeo copy docker-daemon:... docker://...` or `docker push` |
+
+Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels; the vLLM images carry CUDA 13.2 in their `ai.jina.cuda.version` label. A driver older than the label falls back to CPU on Transformers images, while the vLLM images fail because they have no CPU path.
 
 ## Per-model VRAM and recommended GPU
 
@@ -32,7 +46,7 @@ The latency and throughput rows are rough estimates that vary with model, input 
 | jina-embeddings-v5.1-omni-small | 8 GB | L4 / A10G / A100 | multimodal |
 | jina-embeddings-v5.1-omni-nano | 5 GB | T4 / L4 | multimodal |
 | jina-decision-v1 | 24 GB | L4 (minimum); larger cards for concurrency | GPU only; see [Decision model](#decision-model-jina-decision-v1) |
-| jina-ocr-v1 | 24 GB | L4 (minimum); A100 / H100 / RTX PRO 6000 for volume | GPU only; see [Document OCR](#document-ocr-jina-ocr-v1) |
+| jina-ocr-v1 | 24 GB | L4 (minimum); A100 / RTX PRO 6000 for volume; H100 not yet measured | GPU only; see [Document OCR](#document-ocr-jina-ocr-v1) |
 | jina-reranker-v3.5 | 3 GB | L4 | 131K context |
 | jina-embeddings-v5-omni-small | 8 GB | L4 / A10G / A100 | multimodal |
 | jina-embeddings-v5-text-small | 3 GB | L4 / A10G | T4 OK with smaller batches |
@@ -45,7 +59,7 @@ The latency and throughput rows are rough estimates that vary with model, input 
 
 Min VRAM is what the model itself needs; any GPU with at least that much runs it. Recommended GPU is a common, cost-effective card, not a minimum. Full per-model VRAM in the [Model Catalog](Model-Catalog).
 
-> **An L4 (24 GB) is a cost-effective default.** Every model in the catalog fits on one, `jina-embeddings-v4` included, and 24 GB is the minimum `jina-ocr-v1` and `jina-decision-v1` are tested on. An A10G or an A100 works as well where your cloud offers those instead; pick an A100 when you need lower latency.
+An L4 (24 GB) is a cost-effective default. Every model in the catalog fits on one, `jina-embeddings-v4` included, and 24 GB is the minimum `jina-ocr-v1` and `jina-decision-v1` are tested on. An A10G or an A100 works as well where your cloud offers those instead; pick an A100 when you need lower latency.
 
 ## Document OCR (`jina-ocr-v1`)
 
@@ -54,11 +68,11 @@ The OCR model is served on an in-process vLLM engine, which sizes differently fr
 - **GPU only, 24 GB or more.** An L4 is the smallest card it runs on; larger cards are faster (table below). There is no `:cpu` image.
 - **It takes most of the card.** vLLM pre-allocates a fixed share of GPU memory at startup (the `gpu_memory_utilization` on the model's catalog entry) and uses it for concurrent requests. To put a second container on the same GPU, lower it with `JINA_GPU_MEMORY_FRACTION`.
 - **Cold start is minutes.** The engine compiles and captures CUDA graphs before `/health` reports ready. Size your orchestrator's start-up probes for it.
-- **It needs shared memory.** Run with `--shm-size=2g`; the shipped compose file and Kubernetes manifest already do.
+- **It needs shared memory.** Run with `--shm-size=2g`; all shipped compose files and the Kubernetes manifest set it.
 
 ### Measured on olmOCR-Bench
 
-Throughput and accuracy are measured on [olmOCR-Bench](https://huggingface.co/datasets/allenai/olmOCR-bench), the public benchmark the [model card](https://huggingface.co/jinaai/jina-ocr-v1) reports on, under the conditions the model card states: all 1,403 pages, 32 requests in flight, and the model card's benchmark instruction. Each page is rendered at 1288 pixels on its longest side and scored with the benchmark's own scorer, against the published `:gpu` image.
+Throughput and accuracy are measured on [olmOCR-Bench](https://huggingface.co/datasets/allenai/olmOCR-bench), the public benchmark the [model card](https://huggingface.co/jinaai/jina-ocr-v1) reports on, with all 1,403 pages, 32 requests in flight and the model card's benchmark instruction. Each page is rendered at 1288 pixels on its longest side and scored with the benchmark's scorer against the published `:gpu` image. The on-prem image uses the standard decoding path, not the model card's FastMTP draft-head path; this affects page rate, not the output format.
 
 | GPU | Pages per second | olmOCR-Bench overall |
 |---|---|---|
@@ -66,7 +80,7 @@ Throughput and accuracy are measured on [olmOCR-Bench](https://huggingface.co/da
 | RTX PRO 6000 | 3.45 | 82.2 |
 | A100 40 GB, from the model card | 2.57 | 83.4 |
 
-The on-prem image lines up with the model card. It writes the same amount per page (about 1,075 output tokens, against the model card's 1,085), and its overall score is within about one point of the model card's, which is the benchmark's own margin of error. What changes from card to card is speed, not output.
+The on-prem image writes about 1,075 output tokens per page against the model card's 1,085, and its overall score is within about one point of the model card's reported score. Speeds differ because the model card's A100 figure includes FastMTP; compare page rates with that difference in mind. H100 throughput is not yet measured on the on-prem image; derive it by running the benchmark on an H100 before planning capacity.
 
 A page is generated token by token, so time per page follows the length of the page's text, not the size of the image. Concurrent requests share the GPU through continuous batching, so throughput rises with concurrency while each page takes longer. The image is among the largest in the catalog, because it carries vLLM's own CUDA stack.
 
@@ -78,10 +92,10 @@ The decision model is served on an in-process vLLM engine from the NVFP4 checkpo
 - **32K tokens per question.** The model's native context is 256K, but on a 24 GB card the 17.5 GB checkpoint leaves too little room for a 256K KV cache; the image caps each question's rendered prompt at 32K, the same per-question limit as the hosted API.
 - **1 to 128 questions per request.** Each question is scored on its own prompt; questions about the same state share the request and the engine batch.
 - **It claims the GPU.** vLLM pre-allocates most of the card at startup; lower `JINA_GPU_MEMORY_FRACTION` to share the GPU with another container.
-- **Cold start is minutes.** The engine compiles and captures CUDA graphs before `/health` reports ready. Size orchestrator probes for it.
-- **It needs shared memory.** Run with `--shm-size=2g`; the shipped compose file and Kubernetes manifest already do.
+- **Cold start is minutes.** The image loads a 17.5 GB NVFP4 checkpoint and runs vLLM eager, with no torch.compile or CUDA graphs, before `/health` reports ready. Size orchestrator probes for it.
+- **It needs shared memory.** Run with `--shm-size=2g`; all shipped compose files and the Kubernetes manifest set it.
 
-On one L4, warmed and one request at a time, the three-question example in the [API Reference](API-Reference#decision-models-jina-decision-v1) returns in 0.8 s, and a 255-option choice plus a 10-level score returns in 2.2 s. The engine runs eager (no torch.compile or CUDA graphs) to fit the 24 GB card.
+On one L4, warmed and one request at a time, the three-question example in the [API Reference](API-Reference#decision-models-jina-decision-v1) returns in 0.8 s, and a 255-option choice plus a 10-level score returns in 2.2 s. The engine runs eager to fit the 24 GB card.
 
 ## Reranker host memory
 
@@ -115,7 +129,7 @@ how many models]
 ```
 
 - **Builder machine**: sized in [Bundling Guide -> Prerequisites](Bundling-Guide#prerequisites-connected-machine). Each build holds the built image (expanded, so larger than the compressed sizes below), its tar.gz, and the Docker BuildKit cache (up to 20 GB), which is why the builder needs far more disk than the target.
-- **Target host**: needs ~2x the image size at runtime (image + Docker layer cache). For a 4 GB image, plan 10 GB disk.
+- **Target host**: plan 2-3x the compressed bundle size in free disk for the loaded image and Docker layers. For a 4 GB image, plan 10 GB.
 - **Reclaim**: `docker builder prune -af` between bundles. `docker system prune -f` after.
 
 ### Published image sizes
@@ -132,7 +146,7 @@ Exact sizes change with every release, because the base image and the wheels do,
 
 `:gpu-opt` is the `:gpu` image with the batcher enabled, byte for byte the same size.
 
-A GPU image is the CPU image plus the CUDA runtime, a fixed few GB on every one, so picking a smaller model saves far less on GPU than on CPU. `jina-clip-v2` and `ReaderLM-v2` ship much larger weights than anything else in the catalog, which is why they are the outliers on both runtimes. `jina-ocr-v1` and `jina-decision-v1` have `:gpu` images only, in a larger class again, because they carry vLLM's own CUDA stack and the decision checkpoint is 17.5 GB.
+A GPU image is the CPU image plus the CUDA runtime, a fixed few GB on every one, so picking a smaller model saves far less on GPU than on CPU. `jina-clip-v2` and `ReaderLM-v2` are the outliers on both runtimes because their Hugging Face repositories include large ONNX exports that the downloader bakes in; the PyTorch weights themselves are much smaller. `jina-ocr-v1` and `jina-decision-v1` have `:gpu` images only, in a larger class again, because they carry vLLM's own CUDA stack and the decision checkpoint is 17.5 GB.
 
 ## Ask for `base64` embeddings
 
@@ -191,7 +205,9 @@ For higher throughput:
 
 ## GPU dynamic batching: the `:gpu-opt` images
 
-A `:gpu` container runs one forward pass at a time, so if your clients each send one input and there are many of them, they queue. The `:gpu-opt` tag is the same image with a server-side batcher enabled: one GPU worker collects whatever requests are in flight, sorts them by length, packs them into a token-budgeted batch and runs them together. Published for every embedding model; rerankers, ColBERT, reader and VLM images come as `:cpu` and `:gpu` only, and `jina-ocr-v1` and `jina-decision-v1` as `:gpu` only.
+![GPU dynamic batching](images/gpu-dynamic-batching.svg)
+
+A `:gpu` container runs one forward pass at a time, so if your clients each send one input and there are many of them, they queue. The `:gpu-opt` tag is the same image with a server-side batcher enabled: one GPU worker collects whatever requests are in flight, sorts them by length, packs them into a token-budgeted batch and runs them together. Published for every embedding model; rerankers, ColBERT and reader images come as `:cpu` and `:gpu` only, and `jina-ocr-v1` and `jina-decision-v1` as `:gpu` only.
 
 **Which one to run**, from measuring both on the same GPU across every embedding model:
 
@@ -203,7 +219,7 @@ A `:gpu` container runs one forward pass at a time, so if your clients each send
 
 Gains on concurrent single-input traffic are large; measure them on your own traffic shape.
 
-**The two images return the same vectors.** Same corpus, same GPU, one image after the other:
+The two images return the same vectors. Same corpus, same GPU, one image after the other:
 
 | Model | min cosine | max per-dimension delta |
 |---|---|---|
@@ -226,39 +242,18 @@ Tuning, if the defaults do not fit: `JINA_BATCH_TOKENS` (token budget per batch)
 
 ## Deployment topologies
 
-Where the jina-on-prem container sits in a typical architecture:
-
-```
-  outside  │   your perimeter (firewall / VPN / ZTNA)
-  ─────────┼────────────────────────────────────────────────────
-           │
-   user  ──┼──► ingress ──► app ──► jina-on-prem   ─►  ╳ internet
-           │                   │     :8080              (blocked)
-           │                   │
-           │                   └──► Elasticsearch
-           │                          └ (optional inference call)
-           │                            back into jina-on-prem
-```
+![Deployment topologies](images/deployment-topologies.svg)
 
 Three common placements:
 
 - **Sidecar to the app**: jina-on-prem and the calling app on the same VM/pod. Lowest latency (localhost). Best when the app needs many embedding calls per request.
 - **Shared service**: one jina-on-prem host serving multiple apps via internal DNS. Easier to right-size; one place to patch.
 - **Behind Elasticsearch**: ES inference service calls jina-on-prem at indexing and query time. Apps talk only to ES. Cleanest for search-only stacks.
+- **Boot**: `docker run` and Compose use `--restart unless-stopped`; on a systemd-managed host, either keep that policy or wrap the same `docker run` in a unit. There is no separate jina-on-prem service process to install.
 
 ## Redundancy
 
-Three patterns:
-
-```
-  single host           active-active             k8s
-  ──────────            ─────────────             ───
-                                                  ┌──► pod A
-  client ─► jina       client ─► LB ─► host A     │
-                                  │     host B    LB ──► pod B
-                                  └──► host B     │
-                                                  └──► pod N
-```
+The three patterns above in [Deployment topologies](#deployment-topologies) cover this section.
 
 - **Single host** is fine for POC, dev, internal tools. No redundancy.
 - **Active-active** with two hosts behind any layer-4 (TCP) load balancer. Models are stateless so any request can go to any replica. Use this for production. Maintain spare image tarballs on disk so you can rebuild a host without rebundling.
@@ -286,7 +281,8 @@ The manifest includes:
 - `Service` (ClusterIP) on port 8080
 - `HorizontalPodAutoscaler` that scales 2-8 pods based on CPU
 - `Ingress` example for nginx-ingress (comment out if not using)
-- Readiness probe (30s initial, 60s grace) + liveness probe (90s initial)
+- Container `securityContext` (non-root, read-only root filesystem, no privilege escalation, all capabilities dropped)
+- Startup, readiness and liveness probes, with a `/tmp` emptyDir for the read-only root
 
 To run two models (embed + rerank), copy the Deployment+Service blocks with different names and images.
 

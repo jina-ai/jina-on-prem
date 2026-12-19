@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 540" role="img" aria-label="Comparing gpu one-request-at-a-time serving with gpu-opt dynamic batched serving">
+  <title>GPU dynamic batching</title>
+  <rect width="1600" height="540" fill="#FFFFFF"/>
+
+  <!-- Left panel: :gpu -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="64" y="48" width="700" height="444" rx="30" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <text x="104" y="108" font-size="32" font-weight="700" fill="#12233F">:gpu</text>
+    <text x="104" y="140" font-size="22" fill="#3A4654">one forward pass at a time</text>
+
+    <!-- requests queue -->
+    <g>
+      <rect x="104" y="184" width="104" height="46" rx="14" fill="#12233F"/>
+      <rect x="104" y="246" width="154" height="46" rx="14" fill="#F06A1F"/>
+      <rect x="104" y="308" width="84" height="46" rx="14" fill="#F5EFE2" stroke="#12233F" stroke-width="3"/>
+      <rect x="104" y="370" width="128" height="46" rx="14" fill="#12233F"/>
+    </g>
+    <g>
+      <path d="M 300 207 H 402" fill="none" stroke="#12233F" stroke-width="4"/>
+      <path d="M 390 197 L 408 207 L 390 217" fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 300 269 H 402" fill="none" stroke="#12233F" stroke-width="4"/>
+      <path d="M 390 259 L 408 269 L 390 279" fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 300 331 H 402" fill="none" stroke="#12233F" stroke-width="4"/>
+      <path d="M 390 321 L 408 331 L 390 341" fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 300 393 H 402" fill="none" stroke="#12233F" stroke-width="4"/>
+      <path d="M 390 383 L 408 393 L 390 403" fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <!-- GPU box -->
+    <g>
+      <rect x="430" y="176" width="266" height="262" rx="24" fill="#12233F"/>
+      <rect x="458" y="210" width="210" height="52" rx="10" fill="#F5EFE2"/>
+      <rect x="458" y="286" width="210" height="52" rx="10" fill="#F5EFE2" opacity="0.35"/>
+      <rect x="458" y="352" width="210" height="52" rx="10" fill="#F5EFE2" opacity="0.35"/>
+      <circle cx="636" cy="236" r="6" fill="#F06A1F"/>
+    </g>
+  </g>
+
+  <!-- Right panel: :gpu-opt -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="836" y="48" width="700" height="444" rx="30" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <text x="876" y="108" font-size="32" font-weight="700" fill="#12233F">:gpu-opt</text>
+    <text x="876" y="140" font-size="22" fill="#3A4654">length-sorted, token-budgeted batch</text>
+
+    <!-- requests arriving -->
+    <g>
+      <rect x="876" y="184" width="84" height="38" rx="12" fill="#12233F"/>
+      <rect x="876" y="236" width="128" height="38" rx="12" fill="#F06A1F"/>
+      <rect x="876" y="288" width="154" height="38" rx="12" fill="#F5EFE2" stroke="#12233F" stroke-width="3"/>
+      <rect x="876" y="340" width="104" height="38" rx="12" fill="#12233F"/>
+    </g>
+    <!-- fan in paths -->
+    <g fill="none" stroke="#12233F" stroke-width="4">
+      <path d="M 972 203 C 1030 203 1030 244 1090 244"/>
+      <path d="M 1016 255 C 1056 255 1048 258 1090 258"/>
+      <path d="M 1042 307 C 1068 307 1070 272 1090 272"/>
+      <path d="M 992 359 C 1044 359 1046 286 1090 286"/>
+    </g>
+    <!-- batch bar -->
+    <g>
+      <rect x="1094" y="226" width="100" height="66" rx="10" fill="#12233F"/>
+      <rect x="1194" y="226" width="52" height="66" rx="10" fill="#F06A1F"/>
+      <rect x="1246" y="226" width="76" height="66" rx="10" fill="#F5EFE2" stroke="#12233F" stroke-width="3"/>
+      <text x="1211" y="356" text-anchor="middle" font-size="20" font-weight="600" fill="#12233F">one batch</text>
+    </g>
+    <!-- arrow to GPU -->
+    <g>
+      <path d="M 1342 260 H 1394" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+      <path d="M 1376 242 L 1398 260 L 1376 278" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="1412" y="176" width="92" height="262" rx="20" fill="#12233F"/>
+      <rect x="1430" y="210" width="56" height="44" rx="8" fill="#F06A1F"/>
+      <rect x="1430" y="294" width="56" height="44" rx="8" fill="#F5EFE2" opacity="0.4"/>
+      <rect x="1430" y="378" width="56" height="44" rx="8" fill="#F5EFE2" opacity="0.4"/>
+    </g>
+  </g>
+</svg>

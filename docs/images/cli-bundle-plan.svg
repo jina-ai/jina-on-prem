@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 1280" role="img" aria-label="Terminal output of a jina-embeddings-v5-text-nano CPU bundle dry run">
+<title>Terminal output of a jina-embeddings-v5-text-nano CPU bundle dry run</title>
+<rect width="1360" height="1280" fill="#FFFFFF"/>
+<defs><clipPath id="card"><rect x="1" y="1" width="1358" height="1278" rx="18"/></clipPath></defs>
+<rect x="1" y="1" width="1358" height="1278" rx="18" fill="#FCFBF7" stroke="#D9D3C5" stroke-width="2"/>
+<g clip-path="url(#card)">
+<rect x="1" y="1" width="1358" height="56" fill="#F1EDE2"/>
+<path d="M 1 56 H 1359" stroke="#E2DCCE" stroke-width="2"/>
+<circle cx="34" cy="29" r="7" fill="#D9573F"/>
+<circle cx="58" cy="29" r="7" fill="#D9A53F"/>
+<circle cx="82" cy="29" r="7" fill="#5FA463"/>
+</g>
+<text x="44" y="98" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" fill="#12233F"><tspan fill="#F06A1F" font-weight="700">$</tspan><tspan dx="14" font-weight="600">python3 jina-on-prem.py bundle --dry-run \</tspan></text>
+<text x="44" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    --model jina-embeddings-v5-text-nano --cpu-only</text>
+<text x="44" y="174" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">=== Jina AI On-Prem Toolkit v0.1.0 ===</text>
+<text x="44" y="212" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">Dry run: bundle plan</text>
+<text x="44" y="250" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve"></text>
+<text x="44" y="288" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">  Model:   jina-embeddings-v5-text-nano</text>
+<text x="44" y="326" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">  HF Repo: jinaai/jina-embeddings-v5-text-nano</text>
+<text x="44" y="364" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">  Type:    embedding  |  Params: 239M  |  VRAM: ~2GB</text>
+<text x="44" y="402" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">  Runtime: cpu</text>
+<text x="44" y="440" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">  Tag:     jina/jina-embeddings-v5-text-nano:cpu</text>
+<text x="44" y="478" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">  Output:  jina-embeddings-v5-text-nano-cpu.tar.gz</text>
+<text x="44" y="516" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve"></text>
+<text x="44" y="554" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">  Model deps:</text>
+<text x="44" y="592" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    transformers==5.7.0</text>
+<text x="44" y="630" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    sentence-transformers==5.6.0</text>
+<text x="44" y="668" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    torch==2.8.0</text>
+<text x="44" y="706" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    einops==0.8.0</text>
+<text x="44" y="744" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    peft==0.21.2</text>
+<text x="44" y="782" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    accelerate==1.2.1</text>
+<text x="44" y="820" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    timm==1.0.12</text>
+<text x="44" y="858" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    huggingface_hub==1.33.0</text>
+<text x="44" y="896" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    numpy==1.26.4</text>
+<text x="44" y="934" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    Pillow==13.0.0</text>
+<text x="44" y="972" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    librosa==0.10.2</text>
+<text x="44" y="1010" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    av==12.3.0</text>
+<text x="44" y="1048" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    pypdfium2==5.15.2</text>
+<text x="44" y="1086" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">    torchvision==0.23.0</text>
+<text x="44" y="1124" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve"></text>
+<text x="44" y="1162" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve">  Dockerfile: docker/Dockerfile.cpu</text>
+<text x="44" y="1200" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#2B323A" xml:space="preserve"></text>
+<text x="44" y="1238" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" font-weight="400" fill="#B4471B" xml:space="preserve">Nothing built. Remove --dry-run to proceed.</text>
+</svg>

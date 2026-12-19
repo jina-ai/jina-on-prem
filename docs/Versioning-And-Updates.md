@@ -24,9 +24,9 @@ A jina-on-prem bundle freezes everything that influences inference output:
 - **Tokenizer + processor** files
 - **Python dependencies** at the versions declared in `models/catalog.json` `deps`
 - **Server code** (`server/`) at the commit you built from
-- **Base image**, Wolfi, pinned by digest in the Dockerfiles (see [Bundling Guide -> Base image](Bundling-Guide#base-image))
+- **Base image**, Wolfi, pinned by digest in the Dockerfiles for Transformers images; the two vLLM images pin `vllm/vllm-openai` by digest (see [Bundling Guide -> Base image](Bundling-Guide#base-image))
 
-This means: **the same bundle on the same hardware gives the same output.** Expect tiny floating-point differences across GPU types, between `:gpu` and `:gpu-opt`, and with batch composition.
+This means the same bundle, dtype, hardware, request shape and batch composition give the same output. Expect tiny floating-point differences across GPU types, between `:gpu` and `:gpu-opt`, and with different batch composition.
 
 ## When to rebundle
 
@@ -34,7 +34,7 @@ This means: **the same bundle on the same hardware gives the same output.** Expe
 |---|---|---|
 | Upstream model release (e.g. v5.1) | `hf_repo` weights | Rebundle, redeploy |
 | Server bug fix | `server/` | Rebundle (no model change), redeploy |
-| Security CVE in a Python dep | Model deps and torch: `deps` in `catalog.json`. fastapi, starlette, uvicorn: the pins in `docker/Dockerfile.cpu` and `docker/Dockerfile.gpu` | Pin the patched version where that dep is pinned, rebundle |
+| Security CVE in a Python dep | Model deps and torch: `deps` in `catalog.json`. fastapi, starlette, uvicorn: the pins in `docker/Dockerfile.cpu` and `docker/Dockerfile.gpu` | Pin the patched version, verify outputs against reference results, then rebundle |
 | Bigger context or new task type | `server/tasks.py` and the `task_enum` in `catalog.json` | Rebundle |
 | New API schema added | `server/adapters/` | Rebundle |
 | You want to test a different model | new bundle for new model | New bundle, deploy alongside |
@@ -145,7 +145,7 @@ In a regulated environment you will usually need to track:
 | Bundle SHA | `sha256sum jina-MODEL-cpu.tar.gz` |
 | Image digest | `docker inspect --format='{{index .RepoDigests 0}}' jina/MODEL:cpu` for a pulled image. One loaded from a bundle tarball has no registry digest; use `--format='{{.Id}}'` there. |
 | Source commit | The `<runtime>-<sha>` tag of a prebuilt image; `LABEL org.opencontainers.image.source` names only the repo URL |
-| Build date | `LABEL` could include build date if you set it |
+| Build date | `docker inspect --format='{{.Created}}' jina/MODEL:cpu` |
 | Dependency lockfile | `models/catalog.json` `deps` block per model |
 
 Have these ready before submitting a change-management ticket. Security teams often want to attest that a specific bundle came from a known source.

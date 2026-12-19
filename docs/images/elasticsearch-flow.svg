@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" role="img" aria-label="Documents and queries go through Elasticsearch inference endpoints to jina-embed and jina-rerank containers">
+  <title>Elasticsearch inference flow</title>
+  <rect width="1600" height="560" fill="#FFFFFF"/>
+
+  <!-- Inputs -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="70" y="104" width="250" height="118" rx="20" fill="#12233F"/>
+    <rect x="100" y="132" width="56" height="62" rx="8" fill="#F5EFE2"/>
+    <path d="M 112 150 H 144 M 112 166 H 136" stroke="#12233F" stroke-width="4" stroke-linecap="round"/>
+    <text x="166" y="160" font-size="26" font-weight="600" fill="#F5EFE2">Documents</text>
+    <text x="166" y="190" font-size="20" fill="#F5EFE2" opacity="0.75">index</text>
+
+    <rect x="70" y="336" width="250" height="118" rx="20" fill="#12233F"/>
+    <circle cx="126" cy="394" r="25" fill="none" stroke="#F5EFE2" stroke-width="5"/>
+    <path d="M 144 412 L 164 432" stroke="#F5EFE2" stroke-width="5" stroke-linecap="round"/>
+    <text x="186" y="392" font-size="28" font-weight="600" fill="#F5EFE2">Query</text>
+    <text x="186" y="422" font-size="20" fill="#F5EFE2" opacity="0.75">search</text>
+  </g>
+
+  <!-- Arrows: inputs to ES -->
+  <g>
+    <path d="M 340 162 H 466" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 448 144 L 470 162 L 448 180" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 340 394 H 466" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 448 376 L 470 394 L 448 412" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Elasticsearch -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="490" y="104" width="390" height="350" rx="28" fill="#F5EFE2" stroke="#12233F" stroke-width="4"/>
+    <text x="685" y="166" text-anchor="middle" font-size="32" font-weight="700" fill="#12233F">Elasticsearch</text>
+    <rect x="528" y="200" width="314" height="74" rx="14" fill="#FFFFFF" stroke="#12233F" stroke-width="3"/>
+    <text x="685" y="234" text-anchor="middle" font-size="23" font-weight="600" fill="#12233F">index + retrieve</text>
+    <text x="685" y="260" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#3A4654">_inference / semantic_text</text>
+    <rect x="528" y="302" width="314" height="74" rx="14" fill="#FFFFFF" stroke="#12233F" stroke-width="3"/>
+    <text x="685" y="336" text-anchor="middle" font-size="23" font-weight="600" fill="#12233F">rerank top-K</text>
+    <text x="685" y="362" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#3A4654">inference endpoint URL</text>
+  </g>
+
+  <!-- ES to embedding container -->
+  <g>
+    <path d="M 900 176 H 1050" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 1032 158 L 1054 176 L 1032 194" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="976" y="158" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#12233F">vectors</text>
+
+    <!-- ES to rerank container -->
+    <path d="M 900 396 H 1050" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 1032 378 L 1054 396 L 1032 414" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="976" y="378" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#12233F">top-K</text>
+  </g>
+
+  <!-- Containers -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="1080" y="106" width="450" height="150" rx="24" fill="#12233F"/>
+    <rect x="1112" y="138" width="62" height="62" rx="14" fill="#F06A1F"/>
+    <path d="M 1126 158 H 1160 M 1126 174 H 1150" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+    <text x="1196" y="156" font-size="28" font-weight="700" fill="#F5EFE2">jina-embed</text>
+    <text x="1196" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#F5EFE2" opacity="0.85">POST /v1/embeddings</text>
+    <text x="1112" y="232" font-size="19" fill="#F5EFE2" opacity="0.7">service: openai</text>
+
+    <rect x="1080" y="316" width="450" height="150" rx="24" fill="#FFFFFF" stroke="#12233F" stroke-width="4"/>
+    <rect x="1112" y="348" width="62" height="62" rx="14" fill="#F5EFE2" stroke="#12233F" stroke-width="3"/>
+    <path d="M 1128 368 L 1158 380 L 1128 392" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1196" y="366" font-size="28" font-weight="700" fill="#12233F">jina-rerank</text>
+    <text x="1196" y="398" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#12233F">POST /v1/rerank</text>
+    <text x="1112" y="442" font-size="19" fill="#3A4654">service: cohere</text>
+  </g>
+
+</svg>

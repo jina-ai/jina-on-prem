@@ -1,11 +1,11 @@
-Two different things are called a "license" here, and keeping them apart avoids most of the confusion:
+Two different things are called a "license" here:
 
-- **The commercial license** is the contract that grants the right to run a CC-BY-NC-4.0 model in production. It comes from [Elastic sales](https://www.elastic.co/contact), and it is what actually governs your usage.
+- **The commercial license** is the contract that grants the right to run a CC-BY-NC-4.0 model in production. It comes from [Elastic sales](https://www.elastic.co/contact) and is separate from an Elastic Enterprise subscription.
 - **The license key** on this page is an optional technical convenience: a small, offline, expiring token you can pass to a deployment so that it declares "this instance carries an entitlement that expires on date X", visible in `/health`. It is not proof of purchase on its own.
 
 The rest of this page is about the second one. Nothing here changes the first.
 
-**The key can never take your deployment offline.** By default it only reports; you have to explicitly ask for anything that blocks. If you read one line on this page, that is it.
+By default the key never blocks a deployment. It only reports unless you set `JINA_LICENSE_MODE=enforce` for a time-boxed trial.
 
 ## Contents
 
@@ -27,7 +27,7 @@ The rest of this page is about the second one. Nothing here changes the first.
 - **Fully offline**: the server checks it locally with an HMAC signature comparison. No license server, no internet, no phone-home. That is what makes it usable in a disconnected network.
 - **Runtime-injected**: you pass it with `-e JINA_LICENSE_KEY=...` at `docker run`. Issuing or renewing a key never rebuilds the image.
 
-There are two ways to get one. Enterprise customers receive a key from Elastic, tied to their purchase. Anyone can also mint a key with the `keygen` command in this repo, for example for a trial or for internal tracking. Both validate the same way.
+There are two ways to get one. Elastic customers receive a key from Elastic, tied to their purchase. Anyone can also mint a key with the `keygen` command in this repo, for example for a trial or for internal tracking. Both validate the same way. The key category `decision` exists for `jina-decision-v1`, which is experimental and not sold commercially.
 
 What it is not: it is not DRM, not a kill switch, and not the thing that grants usage rights. Those distinctions matter for a security review and are spelled out in [What it can and cannot do](#what-it-can-and-cannot-do).
 
@@ -228,7 +228,7 @@ sequenceDiagram
 
 No `docker build`, no re-transfer of the multi-GB bundle, and no downtime beyond a container restart, or none at all with the blue/green pattern in [Versioning & Updates](Versioning-And-Updates).
 
-## What it can and cannot do
+## Capabilities and limits
 
 | Capability | Supported? | Notes |
 |---|---|---|
@@ -260,7 +260,7 @@ The mechanism, stated plainly, because a reviewer will ask:
 | `JINA_LICENSE_KEY` | (empty) | The key to present. Empty is fine in `warn` and `off`. |
 | `JINA_LICENSE_MODE` | `warn` | `warn` (fail-open, default), `enforce`, or `off`. |
 | `JINA_LICENSE_GRACE_DAYS` | `14` | In `enforce` only: days an expired key still works. `0` for a hard cutoff. |
-| `JINA_LICENSE_SECRET` | public constant | HMAC signing secret. Set it with `--build-arg LICENSE_SECRET=...` at bundle time and sign with a matching `keygen --secret`. Changing it later invalidates every key already signed with the old value, so it is a coordinated change across your images and keys rather than routine maintenance. |
+| `JINA_LICENSE_SECRET` | public constant | HMAC signing secret. The CLI has no build-arg pass-through; either build with `docker build --build-arg LICENSE_SECRET=...` or pass `-e JINA_LICENSE_SECRET=...` at runtime with a matching `keygen --secret`. Changing it invalidates every key signed with the old value, so coordinate the change across images and keys. |
 | `JINA_LICENSE_ENFORCE` | (unset) | Alias, read only when `JINA_LICENSE_MODE` is unset: `0` means `off`, `1` means `enforce`. Prefer `JINA_LICENSE_MODE`. |
 
 ## FAQ

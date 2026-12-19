@@ -1,6 +1,6 @@
 ![perimeter](images/airgap-perimeter.svg)
 
-jina-on-prem runs Jina's embedding, reranking, reader, document OCR and decision models on your own infrastructure, as a Docker image with the weights baked in. The only thing it ever reaches for is a media URL you put in a request, so it works whether your host has restricted egress, no egress, or a full air gap.
+jina-on-prem runs Jina's embedding, reranking, reader, document OCR and decision models on your own infrastructure, as a Docker image with the weights baked in. The server makes no outbound calls of its own. The only fetch is an `http(s)` media URL you put in a request, so it works whether your host has restricted egress, no egress, or a full air gap.
 
 Those are three different situations, and only the last one is what the industry calls an air gap. The product is built for the strictest of them, which is why it also suits the other two: an image that needs no network cannot be broken by a network policy you have not told us about.
 
@@ -75,7 +75,6 @@ sequenceDiagram
 
     App->>LB: POST /v1/embeddings {input}
     LB->>Cont: forward
-    Cont->>Disk: read weights (already cached)
     Cont->>GPU: encode tokens -> tensors
     GPU-->>Cont: embeddings
     Cont-->>LB: 200 OK {embeddings}

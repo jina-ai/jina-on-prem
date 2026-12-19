@@ -60,7 +60,7 @@ If you want the capability without the fetch, send media inline, as base64 or a 
 
 Jina's models ship their own modeling code alongside the weights, which `transformers` loads only when `trust_remote_code` is enabled. The server enables it unconditionally: it replaces `transformers.dynamic_module_utils.resolve_trust_remote_code` with a function that always returns `True`.
 
-Stated that way it sounds like the container will execute whatever a model repository serves it. It will not, and the reason is the same offline guarantee as everything else:
+The container does not execute whatever a model repository serves it, because the same offline guarantee applies:
 
 - **The code is baked in at bundle time**, from the model revision pinned in `models/catalog.json`, on the connected machine that built the image. It is a normal part of the image layers.
 - **At runtime the container cannot fetch code.** `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` are set, so there is no path by which a new or changed module could arrive. The prompt that `trust_remote_code` normally guards has nothing left to guard.
@@ -82,27 +82,13 @@ docker run --read-only \
 
 `--user` still works if your policy assigns its own uid, for example `--user 65534:65534`, and `--read-only` works with `/tmp` given as a tmpfs for Python's own scratch use. The image owns `/model_cache` as uid 65532 because the server would otherwise write `trust_remote_code` modules there on first load; a different uid or a read-only filesystem works because those modules are already in the image, so nothing is written there.
 
-In Kubernetes the equivalent is a `securityContext` with `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false` and dropped capabilities; `runAsNonRoot: true` passes as it is, because the image names its user by number. The shipped [`k8s/jina-on-prem.yaml`](https://github.com/jina-ai/jina-on-prem/blob/main/k8s/jina-on-prem.yaml) carries no `securityContext`, so add one to the container, alongside `ports`, with a `/tmp` volume for the read-only root:
-
-```yaml
-      containers:
-      - name: jina-embed
-        image: jina/jina-embeddings-v5-text-small:gpu
-        securityContext:
-          runAsNonRoot: true
-          readOnlyRootFilesystem: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop: ["ALL"]
-        volumeMounts:
-        - name: tmp
-          mountPath: /tmp
-      volumes:
-      - name: tmp
-        emptyDir: {}
-```
+In Kubernetes the same settings live in a container `securityContext` with `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false` and dropped capabilities; `runAsNonRoot: true` passes as it is because the image names its user by number. The shipped [`k8s/jina-on-prem.yaml`](https://github.com/jina-ai/jina-on-prem/blob/main/k8s/jina-on-prem.yaml) includes this security context, a startup probe, and a `/tmp` emptyDir for the read-only root.
 
 GPU deployments need the NVIDIA runtime's device access, which is granted by `--gpus`, not by root.
+
+## Image security and CVEs
+
+Images use current Wolfi and distroless bases, with the vLLM release image as the documented exception. Base-image and dependency security fixes are rebuilt through Elastic's scanning process; no image promises zero CVEs. A dependency or torch update can change numerics, so rebuilt images are checked against reference outputs before release. Pin production images by digest and report a finding through [Support](Support).
 
 ## A hardening checklist
 
@@ -111,10 +97,9 @@ GPU deployments need the NVIDIA runtime's device access, which is granted by `--
 | Bind 8080 to localhost or an internal interface | There is no authentication in the server |
 | Terminate TLS at a proxy in front | The server speaks plain HTTP |
 | Authenticate at that proxy or gateway | Same reason |
-| Restrict egress from the container | Makes the media-URL path unusable, and proves the air gap |
 | Run with `--read-only`, `--cap-drop ALL` | Nothing needs a writable filesystem or extra capabilities, and the image already runs as a non-root user |
 | Pin the image by digest or `-<sha>` tag | `:cpu` and `:gpu` move when a new build is published |
-| Choose a text-only model where multimodal is not needed | Removes the only outbound code path |
+| Restrict container egress at the network layer | Makes the media-URL path unusable and proves the air gap; text-only models still parse request-carried URLs on the Jina and Gemini schemas, so egress policy is the hard boundary |
 | Scan the image on arrival | It is a normal OCI image; your existing scanner applies |
 
 ## Next

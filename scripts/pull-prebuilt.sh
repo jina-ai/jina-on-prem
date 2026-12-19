@@ -69,6 +69,12 @@ EOF
 # all, and the flag itself never contains a space.
 PLATFORM=""
 
+HOST_ARCH=$(uname -m)
+if [[ ( "$HOST_ARCH" == "aarch64" || "$HOST_ARCH" == "arm64" ) && "$RUNTIME" == gpu* ]]; then
+  echo "Warning: prebuilt GPU images are linux/amd64; emulation under QEMU cannot use an NVIDIA GPU." >&2
+  echo "Build a native arm64 image for an ARM64 GPU host. See Sizing & Hardware -> Supported platforms." >&2
+fi
+
 echo "Pulling $SRC ..."
 if ! docker pull "$SRC" 2>&1 | tee /tmp/pull-prebuilt.log; then
   grep -q "no matching manifest" /tmp/pull-prebuilt.log || fail_pull

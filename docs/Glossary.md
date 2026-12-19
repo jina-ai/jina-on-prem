@@ -58,9 +58,9 @@ Short definitions for terms used across the wiki.
 
 **Maintenance Term**: the window during which a model generation receives runtime security patches, dependency updates, bug fixes, and quantized builds. Covers the runtime and packaging, never the model's trained quality. See [Product & Model Lifecycle](Product-And-Model-Lifecycle).
 
-**Matryoshka**: embeddings designed so any prefix is also a valid embedding. Pass `dimensions: 128` to a 1024-dim model to get a smaller vector with no quality cliff. Named after Russian nesting dolls.
+**Matryoshka**: embeddings designed so any prefix is also a valid embedding. Index and query at the same truncated dimension, for example `dimensions: 128` on a 1024-dim model; going below the smallest trained width degrades quality. Named after Russian nesting dolls.
 
-**Multimodal**: handles multiple input types (text + image + audio + video). v5.1-omni, v5-omni, v4, clip-v2, vlm are multimodal, and so is ocr-v1, which takes a page image. Other models are text-only.
+**Multimodal**: handles more than text. The v5.1 and v5 omni models accept text, image, audio, video and PDF; v4 accepts text and image; clip-v1/v2 accept text and image; `jina-reranker-m0` accepts text and image pairs; `jina-ocr-v1` takes a page image. Other models are text-only.
 
 ## O
 
@@ -94,12 +94,10 @@ Short definitions for terms used across the wiki.
 
 ## V
 
-**v5.1 / v5 / v4 / v3 / v2 / v1**: model generations. v5.1 (2026) is the latest multimodal omni generation; v5 (2026) introduced the omni variants. v3 (2024) is in maintenance; new deployments should prefer v5. v4 is Legacy. v2 text embeddings and the v1 models are Apache-2.0 licensed (free for commercial use).
+**v5.1 / v5 / v4 / v3 / v2 / v1**: model generations. v5.1 (2026) is the latest multimodal omni generation, superseding v5-omni; v5 text arrived in February 2026 and the v5 omni variants in May 2026. v3 (2024) is in maintenance; new deployments should prefer v5. v4 is Legacy. The v2 text embeddings, `jina-embedding-b-en-v1` and the v1 models are Apache-2.0.
 
 **Voyage AI**: a vendor whose API jina-on-prem is compatible with. Both `/v1/embeddings` (with `input_type` / `output_dimension`) and `/v1/multimodalembeddings` work.
 
-**vLLM**: an open-source inference engine for generative models. `jina-ocr-v1` and `jina-decision-v1` run on an in-process vLLM engine inside their images, behind the same API as every other model; you never run vLLM yourself. Not to be confused with VLM, below.
-
-**VLM**: Vision-Language Model. Like a chat LLM but accepts images. jina-on-prem has `jina-vlm` (2.4B params).
+**vLLM**: an open-source inference engine for generative models. `jina-ocr-v1` and `jina-decision-v1` run on an in-process vLLM engine inside their images, behind the same API as every other model; you never run vLLM yourself.
 
 **VRAM**: GPU memory. Each model has a recommended minimum; see [Model Catalog](Model-Catalog).

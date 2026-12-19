@@ -30,6 +30,10 @@ if not model_id:
     sys.exit(1)
 
 from huggingface_hub import hf_hub_download, snapshot_download
+try:
+    from huggingface_hub import EntryNotFoundError
+except ImportError:
+    from huggingface_hub.errors import EntryNotFoundError
 
 INDEX = "model.safetensors.index.json"
 METADATA = [
@@ -58,8 +62,8 @@ try:
     index_path = hf_hub_download(model_id, INDEX, revision=revision, token=token)
     shards = sorted(set(json.loads(pathlib.Path(index_path).read_text())["weight_map"].values()))
     wanted = [INDEX, *shards]
-except Exception:
-    # A single-file checkpoint has no index.
+except EntryNotFoundError:
+    # A single-file checkpoint has no index; auth or transient errors still fail.
     shards, wanted = ["model.safetensors"], ["model.safetensors"]
 
 snapshot = pathlib.Path(

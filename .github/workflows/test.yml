@@ -1,0 +1,30 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  no-gpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyyaml pillow numpy
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Static checks
+        run: |
+          python -m py_compile jina-on-prem.py server/*.py server/adapters/*.py server/families/*.py docker/*.py scripts/*.py examples/*.py tests/*.py
+          bash -n verify-offline.sh scripts/*.sh
+      - name: CLI smoke checks
+        run: |
+          python jina-on-prem.py list --json > /dev/null
+          python jina-on-prem.py bundle --dry-run --model jina-decision-v1 > /dev/null
+      - name: No-GPU regression suite
+        run: python -m unittest -v tests/test_no_gpu.py

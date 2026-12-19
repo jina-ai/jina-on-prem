@@ -43,13 +43,21 @@ spec:
       labels:
         app: jina-embed
     spec:
-      # nodeSelector requires GPU; remove for CPU image
+      # nodeSelector requires GPU; remove for CPU image, or replace it with the
+      # label your GPU nodes carry in your cluster (the value below is GKE's).
       nodeSelector:
         nvidia.com/gpu.product: NVIDIA-L4
       containers:
       - name: jina-embed
         image: jina/jina-embeddings-v5-text-small:gpu
         imagePullPolicy: IfNotPresent
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
         ports:
         - containerPort: 8080
           name: http
@@ -67,34 +75,45 @@ spec:
             nvidia.com/gpu: 1
             cpu: "4"
             memory: 8Gi
+        # /health returns 503 while the model loads. The startupProbe gives a
+        # slow image up to 10 minutes before liveness begins; readiness keeps
+        # traffic away until then. Raise failureThreshold for slower storage.
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 120
         readinessProbe:
           httpGet:
             path: /health
             port: http
-          initialDelaySeconds: 30
           periodSeconds: 10
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /health
             port: http
-          initialDelaySeconds: 90
           periodSeconds: 30
           failureThreshold: 3
         # A model served on vLLM (`runtime: vllm_*` in models/catalog.json)
         # runs its engine in a spawned process that talks over /dev/shm, which
         # a pod gives only 64 MB of by default. Memory is used only as the
-        # process writes there, so every other model is unaffected. Such a model
-        # is also not ready until it has compiled and captured CUDA graphs,
-        # which takes minutes: raise both probes' initialDelaySeconds to 600.
+        # process writes there, so every other model is unaffected. vLLM needs
+        # writable /tmp for its caches and uses the emptyDir below.
         volumeMounts:
         - name: dshm
           mountPath: /dev/shm
+        - name: tmp
+          mountPath: /tmp
       volumes:
       - name: dshm
         emptyDir:
           medium: Memory
           sizeLimit: 2Gi
+      - name: tmp
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
@@ -110,8 +129,9 @@ spec:
     port: 8080
     targetPort: http
 ---
-# Horizontal Pod Autoscaler - scale based on CPU. For request-rate-based scaling,
-# install Prometheus Adapter + define a Custom Metric.
+# Horizontal Pod Autoscaler - scales replicas on CPU. Each replica also requests
+# one GPU, so size the GPU node pool / cluster autoscaler for maxReplicas, or
+# replace this with a request-rate Custom Metric for traffic-driven scaling.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:

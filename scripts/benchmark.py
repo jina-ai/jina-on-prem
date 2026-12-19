@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Jina v5 Throughput Benchmark
-Measures real tok/s for all v5 embedding models on CPU and GPU.
+Jina v5.1 and v5 Throughput Benchmark
+Measures real tok/s for the v5.1 and v5 embedding models on CPU and GPU.
 """
 
 import os
@@ -52,6 +52,8 @@ BENCHMARK_CORPUS = [
 MODELS = [
     ("jinaai/jina-embeddings-v5-text-nano",  "239M"),
     ("jinaai/jina-embeddings-v5-text-small", "677M"),
+    ("jinaai/jina-embeddings-v5.1-omni-nano",  "1.22B"),
+    ("jinaai/jina-embeddings-v5.1-omni-small", "2.13B"),
     ("jinaai/jina-embeddings-v5-omni-nano",  "1.04B"),
     ("jinaai/jina-embeddings-v5-omni-small", "1.74B"),
 ]

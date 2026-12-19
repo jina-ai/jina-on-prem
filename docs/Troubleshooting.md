@@ -66,7 +66,7 @@ python jina-on-prem.py bundle --model MODEL
 
 The catalog ids are not all lowercase but registry names must be, so pull `readerlm-v2`, not `ReaderLM-v2`. [`scripts/pull-prebuilt.sh`](https://github.com/jina-ai/jina-on-prem/blob/main/scripts/pull-prebuilt.sh) and `jina-on-prem.py` handle the case for you.
 
-## No matching manifest on Apple Silicon
+## No matching manifest on ARM64
 
 **Symptom**:
 
@@ -74,18 +74,29 @@ The catalog ids are not all lowercase but registry names must be, so pull `reade
 Error response from daemon: no matching manifest for linux/arm64/v8 in the manifest list entries: no match for platform in manifest: not found
 ```
 
-**Cause**: prebuilt images are published for `linux/amd64` only. On an arm64 daemon (Apple Silicon Mac, arm servers) Docker looks for an arm64 entry in the manifest list, finds none, and refuses rather than picking a foreign architecture on your behalf.
+**Cause**: prebuilt images are published for `linux/amd64` only. On an ARM64 host, Docker finds no arm64 entry and refuses rather than picking a foreign architecture. ARM64 GPU hosts such as NVIDIA DGX Spark / GB10 are not supported by prebuilt GPU images, and QEMU emulation cannot use the NVIDIA GPU.
 
-**Fix**: name the platform. Docker then takes the amd64 image and runs it under emulation (Rosetta on macOS):
+**Fix for a CPU host**: name the platform. Docker takes the amd64 image and runs it under emulation:
 
 ```bash
 docker pull --platform linux/amd64 ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu
-docker run --platform linux/amd64 -p 8080:8080 ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu
+docker run --platform linux/amd64 -p 8080:8080 jina/jina-embeddings-v5-text-nano:cpu
 ```
 
-The flag is needed on both commands: `pull` chooses which image to fetch, `run` tells the daemon to emulate it. [`scripts/pull-prebuilt.sh`](https://github.com/jina-ai/jina-on-prem/blob/main/scripts/pull-prebuilt.sh) handles this for you. It pulls without naming a platform first, so you get a native image whenever one exists, and only falls back to `linux/amd64` when the registry has nothing for your architecture.
+The flag is needed on both commands. [`scripts/pull-prebuilt.sh`](https://github.com/jina-ai/jina-on-prem/blob/main/scripts/pull-prebuilt.sh) falls back to `linux/amd64` automatically. Emulated CPU throughput is a fraction of native, so use it for API trials, not capacity planning. On an ARM64 GPU host, build a native arm64 image with a CUDA and PyTorch stack validated for that card.
 
-Emulated output is correct but the throughput is a fraction of native, so treat this as a way to try the API, not to measure it. To develop against the API on a Mac, skip Docker and run the server directly: `python jina-on-prem.py serve --model jinaai/jina-embeddings-v5-text-nano` uses native arm64 PyTorch.
+## Pull access denied for `jina/...`
+
+**Symptom**: `docker run` or Compose fails with `pull access denied for jina/<model>` after a manual `docker pull ghcr.io/...`.
+
+**Cause**: the GHCR image is tagged `ghcr.io/jina-ai/jina-on-prem/<model>:<runtime>`, while Compose, Kubernetes, `docker load` bundles and the CLI use `jina/<model>:<runtime>`.
+
+**Fix**: pull with `scripts/pull-prebuilt.sh`, or tag the image yourself:
+
+```bash
+docker tag ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu \
+  jina/jina-embeddings-v5-text-nano:cpu
+```
 
 ## CUDA mismatch
 
@@ -119,7 +130,7 @@ If it is lower than the image's label, either update the driver or use the CPU i
 
 `jina-ocr-v1` and `jina-decision-v1` are served on an in-process vLLM engine, which starts and uses the GPU differently from the other images. Their requirements are in [Sizing & Hardware -> Document OCR](Sizing-And-Hardware#document-ocr-jina-ocr-v1) and [Sizing & Hardware -> Decision model](Sizing-And-Hardware#decision-model-jina-decision-v1).
 
-**Not ready for minutes after start.** Expected: the engine compiles and captures CUDA graphs before `/health` reports ready. The image's healthcheck allows for it; give Kubernetes probes or any other orchestrator check the same start period, or they kill the container before it is ready.
+**Not ready for minutes after start.** Expected: `jina-ocr-v1` compiles and captures CUDA graphs, and `jina-decision-v1` loads a 17.5 GB checkpoint and runs eager, before `/health` reports ready. The image's healthcheck allows for it; give Kubernetes probes or another orchestrator the same start period, or they kill the container before it is ready.
 
 **Out of GPU memory at start-up next to another container.** vLLM pre-allocates a fixed share of the card at startup, whether or not traffic needs it. Start it first, or set `JINA_GPU_MEMORY_FRACTION` (for example `0.5`) so it leaves room for the other model.
 
@@ -169,6 +180,7 @@ Outside Docker, keep `jina-reranker-v3.5` on its catalog pin, `==4.57.1`: on tra
 docker run --rm -d --name airgap-check --network none jina/MODEL:cpu
 docker exec airgap-check python -c \
   "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/health').read())"
+docker stop airgap-check
 ```
 
 This is how [`verify-offline.sh`](https://github.com/jina-ai/jina-on-prem/blob/main/verify-offline.sh) verifies an image, and it is the stronger test: `--network none` makes egress impossible at the kernel level, where `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` only stop the code paths that honour them. The same script then proves the container cannot reach out, by checking that a socket to huggingface.co, to api.jina.ai and to a raw IP all fail from inside.
@@ -177,11 +189,11 @@ Use `-p 8080:8080` for the deployment you actually run, and `--network none` plu
 
 ## Bundle build fails pulling the base image
 
-**Symptom**: the build stops at a `FROM` line with `401 Unauthorized`, or at `apk add` unable to reach `apk.cgr.dev`.
+**Symptom**: the build stops at a `FROM` line with `401 Unauthorized`, or at `apk add` unable to reach a Wolfi package index.
 
-**Cause**: the default base is `cgr.dev/chainguard/wolfi-base`, with Python installed from `apk.cgr.dev`, both anonymous. A `401` comes from building without BuildKit: the legacy builder pulls every stage in the Dockerfile rather than only the ones the image needs, including one whose base needs registry credentials.
+**Cause**: the default base is `cgr.dev/chainguard/wolfi-base`, with Python installed from Wolfi package indexes. A `401` comes from building without BuildKit: the legacy builder pulls every stage in the Dockerfile rather than only the ones the image needs, including one whose base needs registry credentials.
 
-**Fix**: build with `python jina-on-prem.py bundle`, which uses the default base and turns BuildKit on. Behind a proxy or firewall, allow `cgr.dev` and `apk.cgr.dev` alongside the Python package indexes and Hugging Face. See [Bundling Guide -> Base image](Bundling-Guide#base-image).
+**Fix**: build with `python jina-on-prem.py bundle`, which uses the default base and turns BuildKit on. Behind a proxy or firewall, allow `cgr.dev`, the Wolfi indexes (`packages.wolfi.dev/os` and `apk.cgr.dev/chainguard`), the Python package indexes and Hugging Face. See [Bundling Guide -> Base image](Bundling-Guide#base-image).
 
 ## Disk full during multi-model build
 

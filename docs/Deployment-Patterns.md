@@ -2,9 +2,9 @@ Deployment guides for common use cases. Each scenario covers: the use case, whic
 
 ```mermaid
 flowchart LR
-    classDef ask fill:#fff3d6,stroke:#c08800
-    classDef rec fill:#e8f0ff,stroke:#3b6ad6
-    classDef deploy fill:#d9f5e0,stroke:#1f8f3a
+    classDef ask fill:#F5EFE2,stroke:#12233F,color:#12233F
+    classDef rec fill:#FFFFFF,stroke:#12233F,color:#12233F
+    classDef deploy fill:#F06A1F,stroke:#12233F,color:#12233F
 
     Q[Use case] --> SCN{Which scenario?}
     SCN --> S1[Semantic search
@@ -27,7 +27,7 @@ to searchable text]:::ask
     S2 --> M2[jina-embeddings-v5-text-nano
 drop-in]:::rec
     S3 --> M3[jina-embeddings-v5-text-small
-89 languages]:::rec
+119+ languages]:::rec
     S4 --> M4[jina-clip-v2
 text and image]:::rec
     S5 --> M5[jina-code-embeddings-1.5b]:::rec
@@ -92,11 +92,11 @@ client.embeddings.create(model="jina-embeddings-v5-text-nano", input=["Hello"])
 
 That's it. No application code change beyond `base_url`.
 
-## Scenario C - Multilingual support across 89 languages
+## Scenario C - Multilingual support across 119+ languages
 
 **Situation**: a global support-ticket triage system that must work in English, German, Spanish, Chinese, Japanese, Arabic.
 
-**Use**: `jina-embeddings-v5-text-small`. Trained on 89 languages with task-aware routing.
+**Use**: `jina-embeddings-v5-text-small`. Trained on 119+ languages with task-aware routing.
 
 **Sizing**: ~3GB VRAM, fits anywhere. L4 or T4 if GPU.
 

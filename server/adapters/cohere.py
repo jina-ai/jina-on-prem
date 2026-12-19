@@ -70,14 +70,20 @@ def embed(request: EmbedRequest):
     if request.inputs is not None:
         engine.require_multimodal()
         items = [fuse_content(item.get("content", [])) for item in request.inputs]
-        texts, image_count = [], len(items)
+        texts = [item for item in (request.texts or []) if item]
+        image_count = sum(1 for item in items if not isinstance(item, str))
     elif request.images is not None:
         engine.require_multimodal()
-        items = [from_url_or_data(url)[0] for url in request.images]
-        texts, image_count = request.texts or [], len(request.images)
+        items = []
+        texts = list(request.texts or [])
+        truncate_texts(texts, request.truncate, request.max_tokens)
+        items.extend(texts)
+        items.extend(from_url_or_data(url)[0] for url in request.images)
+        image_count = len(request.images)
     else:
-        items = request.texts or []
-        texts, image_count = items, 0
+        items = list(request.texts or [])
+        texts = items
+        image_count = 0
         truncate_texts(items, request.truncate, request.max_tokens)
 
     vectors, n_tokens, _ = engine.embed(

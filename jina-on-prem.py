@@ -370,10 +370,11 @@ def cmd_bundle(args):
 
     err(f"  {DIM}Running: DOCKER_BUILDKIT=1 docker build ... -t {image_tag}{RESET}")
 
-    result = subprocess.run(build_args, capture_output=True, text=True, env=build_env)
-
-    # Cleanup the temporary requirements file from build context
-    model_reqs_path.unlink(missing_ok=True)
+    try:
+        result = subprocess.run(build_args, capture_output=True, text=True, env=build_env)
+    finally:
+        # Cleanup the temporary requirements file from build context
+        model_reqs_path.unlink(missing_ok=True)
 
     if result.returncode != 0:
         err(f"\n{BOLD}Error: Docker build failed (exit {result.returncode}){RESET}", RED)
@@ -433,7 +434,7 @@ def cmd_bundle(args):
         err(f"  python jina-on-prem.py deploy --image {output_file}{gpu_flag}")
         err(f"\n{BOLD}Or raw Docker:{RESET}")
         err(f"  docker load < {output_file}")
-        err(f"  docker run{raw_gpu} -p 8080:8080 {image_tag}")
+        err(f"  docker run{raw_gpu} --shm-size=2g -p 8080:8080 {image_tag}")
         err(f"  curl http://localhost:8080/health")
         err(f"\n{DIM}Air-gap is enforced by HF_HUB_OFFLINE=1 + TRANSFORMERS_OFFLINE=1 baked into")
         err(f"the image - no network mode flag needed. To prove it, run on a host with no")
@@ -542,11 +543,15 @@ def cmd_deploy(args):
 
     err(f"  {GREEN}Loaded:{RESET} {image_name}")
 
-    # Build run command
-    run_cmd = ["docker", "run", "--rm"]
+    # Build run command. The 2 GB /dev/shm is a cap, not a reservation; vLLM
+    # workers need it and every other model is unaffected. A detached deploy
+    # gets a restart policy instead of --rm so it survives daemon restarts.
+    run_cmd = ["docker", "run"]
 
     if args.detach:
-        run_cmd.append("-d")
+        run_cmd += ["-d", "--restart", "unless-stopped"]
+    else:
+        run_cmd.append("--rm")
 
     if args.name:
         run_cmd += ["--name", args.name]
@@ -554,7 +559,7 @@ def cmd_deploy(args):
     if args.gpu:
         run_cmd += ["--gpus", "all"]
 
-    run_cmd += ["-p", f"{port}:8080", image_name]
+    run_cmd += ["--shm-size=2g", "-p", f"{port}:8080", image_name]
 
     err(f"\n  {DIM}Running: {' '.join(run_cmd)}{RESET}\n")
 
@@ -600,6 +605,8 @@ def check_packages(model: dict):
         import_name = aliases.get(import_name, import_name)
         if importlib.util.find_spec(import_name) is None:
             missing.append(f"{pkg}{spec}")
+    if model.get("runtime", "").startswith("vllm_") and importlib.util.find_spec("vllm") is None:
+        missing.append("vllm")
     if missing:
         err(f"{YELLOW}Warning: Missing packages required for this model:{RESET}")
         err(f"  {', '.join(missing)}")
@@ -611,17 +618,25 @@ def check_packages(model: dict):
 
 def cmd_serve(args):
     models = load_catalog()
+    by_id = {m["id"]: m for m in models}
 
     if args.model:
-        # Try catalog first, fall back to treating as HF repo
+        if args.model not in by_id:
+            err(f"Error: Model '{args.model}' not found in catalog.", RED)
+            err("Fix: run 'python jina-on-prem.py list' to see catalog ids.", YELLOW)
+            sys.exit(EXIT_USER_ERROR)
+        model = by_id[args.model]
+    elif args.local_path:
+        # The directory name must match a catalog id when --model is omitted,
+        # because the catalog id selects the model family and task wiring.
         for m in models:
-            if m["id"] == args.model:
+            if Path(args.local_path).name in (m["id"], m["id"].replace("-", "_")):
                 model = m
                 break
         else:
-            model = {"id": args.model, "type": "embedding", "hf_repo": args.model, "deps": {}}
-    elif args.local_path:
-        model = {"id": Path(args.local_path).name, "type": "embedding", "hf_repo": args.local_path, "deps": {}}
+            err("Error: --local-path needs --model <catalog-id> to select the model family.", RED)
+            err("Fix: python jina-on-prem.py serve --model <id> --local-path /path/to/weights", YELLOW)
+            sys.exit(EXIT_USER_ERROR)
     else:
         if not IS_TTY:
             err("Error: --model or --local-path is required.", RED)
@@ -630,7 +645,12 @@ def cmd_serve(args):
             sys.exit(EXIT_USER_ERROR)
         model = _select_model_interactive(models)
 
-    # Check packages
+    if args.local_path and not Path(args.local_path).is_dir():
+        err(f"Error: Local model path not found: {args.local_path}", RED)
+        sys.exit(EXIT_USER_ERROR)
+
+    # Check packages. `serve` bypasses the image, so per-model pins must come
+    # from the same catalog the images use; missing packages only warn.
     all_present = check_packages(model)
     if not all_present:
         err("")
@@ -640,7 +660,9 @@ def cmd_serve(args):
     # Device selection
     device = args.device
     env = os.environ.copy()
-    env["JINA_MODEL_ID"] = args.local_path or model["hf_repo"]
+    env["JINA_MODEL_ID"] = model["id"]
+    if args.local_path:
+        env["JINA_MODEL_PATH"] = str(Path(args.local_path).resolve())
     env["PORT"] = str(port)
 
     if device == "cpu" or (device == "auto" and not _has_cuda()):
@@ -660,8 +682,8 @@ def cmd_serve(args):
     err(f"  Device: {effective_device}")
     err(f"\n  Test: curl http://localhost:{port}/health\n")
 
-    subprocess.run([sys.executable, str(server_script)], env=env)
-    sys.exit(EXIT_OK)
+    result = subprocess.run([sys.executable, str(server_script)], env=env)
+    sys.exit(result.returncode or EXIT_OK)
 
 
 # ---------------------------------------------------------------------------
@@ -901,12 +923,12 @@ def make_parser():
             Examples:
               python jina-on-prem.py serve --model jina-embeddings-v5-text-nano
               python jina-on-prem.py serve --model jina-embeddings-v5-text-nano --device cuda
-              python jina-on-prem.py serve --local-path /data/models/my-model
+              python jina-on-prem.py serve --model jina-embeddings-v5-text-nano --local-path /data/models/jina-v5-nano
               python jina-on-prem.py serve --model jina-embeddings-v5-text-nano --port 9090
         """),
     )
     serve_p.add_argument("--model", metavar="MODEL_ID",
-                         help="Model ID from catalog, or HuggingFace repo ID")
+                         help="Model ID from catalog")
     serve_p.add_argument("--local-path", dest="local_path", metavar="PATH",
                          help="Local directory path to model files")
     serve_p.add_argument("--port", "-p", type=int, default=8080,

@@ -2,7 +2,7 @@ One-page quick reference.
 
 ## Summary
 
-> Deploy Jina AI embedding, reranker, reader, document OCR and decision models on your own infrastructure with zero outbound network calls.
+> Deploy Jina AI embedding, reranker, reader, document OCR and decision models on your own infrastructure. The server makes no outbound calls of its own; the one fetch is an `http(s)` media URL carried in a request.
 
 ## The two phases
 
@@ -35,7 +35,7 @@ curl http://localhost:8080/health
 |---|---|---|---|---|
 | `jina-embeddings-v5.1-omni-small` | multimodal RAG | 2.13B | ~8GB | yes |
 | `jina-embeddings-v5.1-omni-nano` | multimodal RAG on a smaller GPU | 1.22B | ~5GB | yes |
-| `jina-decision-v1` | closed choice / yes-no / score decisions; GPU only, served on vLLM | 25.2B | ~24GB | yes (`:gpu` only) |
+| `jina-decision-v1` | closed choice / yes-no / score decisions; experimental, not sold commercially; GPU only, served on vLLM | 25.2B | ~24GB | yes (`:gpu` only) |
 | `jina-ocr-v1` | page image to Markdown (render PDF pages to images first); GPU only, served on vLLM | 3.4B | ~24GB | yes (`:gpu` only) |
 | `jina-reranker-v3.5` | top-K reranking, 131K context | 0.6B | ~3GB | yes |
 | `jina-embeddings-v5-omni-small` | previous multimodal generation | 1.74B | ~8GB | yes |
@@ -56,9 +56,9 @@ Full table: [Model Catalog](Model-Catalog).
 | OpenAI | `POST /v1/embeddings` | `{"input":["hi"]}` |
 | Cohere | `POST /v2/embed` | `{"texts":["hi"],"input_type":"search_query"}` |
 | Gemini | `POST /v1/models/MODEL:embedContent` | `{"content":{"parts":[{"text":"hi"}]}}` |
-| Voyage | `POST /v1/multimodalembeddings` | `{"inputs":[{"content":[{"type":"text","text":"hi"}]}]}` (multimodal models) |
+| Voyage | `POST /v1/embeddings`, `POST /v1/multimodalembeddings` | `{"input_type":"query","texts":["hi"]}` or content parts |
 | Reranker | `POST /v1/rerank`, `POST /v2/rerank` | `{"query":"...","documents":["...","..."],"top_n":2}` |
-| Reader / VLM | `POST /v1/chat/completions` | `{"messages":[{"role":"user","content":"hi"}]}` |
+| Reader | `POST /v1/chat/completions` | `{"messages":[{"role":"user","content":"hi"}]}` |
 | OCR | `POST /v1/chat/completions` | `{"messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":"data:image/png;base64,..."}},{"type":"text","text":"Transcribe the provided document image into a clean Markdown format, preserving the natural reading order."}]}],"stream":true}` |
 | Decision | `POST /v1/decisions`, `POST /v1/systemone` | `{"state":"...","questions":{"blocked":{"type":"noul","instructions":"Is the customer blocked?"}}}` |
 | Health | `GET /health` | (returns model + device + schemas) |
@@ -71,13 +71,31 @@ Full table: [Model Catalog](Model-Catalog).
 
 `{"input":["hi"], "dimensions": 128}` → returns 128-dim vector. Any value up to the model's full output is accepted and truncated to; the Output column of the [Model Catalog](Model-Catalog) gives the smallest width each model was trained for.
 
+## Environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HF_TOKEN` | unset | Hugging Face token for gated models at bundle time |
+| `JINA_LICENSE_KEY` | empty | Offline license key |
+| `JINA_LICENSE_MODE` | `warn` | `warn`, `enforce` (trials), or `off` |
+| `JINA_LICENSE_GRACE_DAYS` | `14` | Grace days after expiry in `enforce` mode |
+| `JINA_LICENSE_SECRET` | public constant | HMAC secret, matching `keygen --secret` |
+| `JINA_GPU_MEMORY_FRACTION` | catalog value | vLLM GPU pre-allocation share |
+| `JINA_BATCH` | `0` | Server-side dynamic batcher (`:gpu-opt` images set this on) |
+| `JINA_BATCH_TOKENS` | measured | Token budget per batch |
+| `JINA_BATCH_WAIT_MS` | `5` | Queue wait before a batch runs |
+| `JINA_DTYPE` | `float16` | GPU dtype override; catalog `gpu_dtype` takes precedence when built in |
+| `JINA_CPU_AUTOCAST` | `auto` | CPU autocast mode; `off` or `float32` for fp32 on ARM64 development hosts |
+| `HEALTHCHECK_START_PERIOD` | `120s` | Compose healthcheck start period; set `600s` for vLLM images |
+| `OMP_NUM_THREADS` | auto | CPU thread count for CPU images |
+
 ## License
 
 Which model is under which license: the License column of the [Model Catalog](Model-Catalog).
 
 | License | Commercial use |
 |---|---|
-| CC-BY-NC-4.0 | needs commercial license - contact [Elastic sales](https://www.elastic.co/contact) |
+| CC-BY-NC-4.0 (most models) | needs commercial license - contact [Elastic sales](https://www.elastic.co/contact) |
 | Qwen Research License | needs commercial license - contact [Elastic sales](https://www.elastic.co/contact) |
 | Apache-2.0 | free for any use |
 
@@ -93,7 +111,7 @@ Which model is under which license: the License column of the [Model Catalog](Mo
 
 - [ ] Docker 24+ installed on target host
 - [ ] (GPU) `nvidia-smi`'s CUDA Version at or above the image's `ai.jina.cuda.version` label (see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch)), NVIDIA Container Toolkit, `nvidia-smi` works
-- [ ] 2-3x bundle size disk free
+- [ ] 2-3x compressed bundle size disk free
 - [ ] Port 8080 (or chosen port) open
 - [ ] Channel agreed for transferring the `.tar.gz`
 - [ ] Decision: single host (POC), HA pair (prod), or k8s
@@ -109,6 +127,7 @@ Which model is under which license: the License column of the [Model Catalog](Mo
 | Error | Fix |
 |---|---|
 | `permission denied connecting to docker API` | `sudo usermod -aG docker $USER`, reconnect |
+| `pull access denied for jina/...` | Run `scripts/pull-prebuilt.sh` or `bundle`, or `docker tag ghcr.io/... jina/...` after a manual pull |
 | `Error response: unauthorized` (on `docker pull`) | Not an auth problem - published images pull anonymously. No image exists at that name; check the Prebuilt column of the [Model Catalog](Model-Catalog) |
 | `no matching manifest for linux/arm64/v8` | Apple Silicon: add `--platform linux/amd64` to `pull` and `run` |
 | `bind: address already in use` | Map a different port: `-p 9090:8080` |

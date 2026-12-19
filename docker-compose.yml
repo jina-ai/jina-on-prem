@@ -27,7 +27,7 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=5)"]
       interval: 30s
       timeout: 5s
-      start_period: 60s
+      start_period: ${HEALTHCHECK_START_PERIOD:-120s}
       retries: 3
     # A model served on vLLM (`runtime: vllm_*` in models/catalog.json) runs
     # its engine in a spawned process that talks over /dev/shm, which Docker
@@ -42,7 +42,8 @@ services:
     #         - driver: nvidia
     #           count: 1
     #           capabilities: [gpu]
-    # A model served on vLLM is not ready until it has compiled and captured
-    # CUDA graphs, which takes minutes:
-    # healthcheck:
-    #   start_period: 600s
+    # A vLLM model can take minutes before it reports ready (OCR compiles and
+    # captures graphs; decision loads a 17.5 GB checkpoint eagerly). Raise the
+    # start period for those images:
+    #   HEALTHCHECK_START_PERIOD=600s MODEL=jina-decision-v1 RUNTIME=gpu docker compose up -d
+    # Use a lowercase MODEL id (readerlm-v2, not ReaderLM-v2) for Docker tags.

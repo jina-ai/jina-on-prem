@@ -3,7 +3,7 @@
 OpenAI embeddings are served by the Jina route: the two requests differ only
 in field naming (`encoding_format`, `user`) and the response envelopes are
 already identical. Chat completions has no Jina equivalent, and four shipped
-models -- jina-vlm and the three reader models -- have no other entry point,
+models -- the three reader models -- have no other entry point,
 so it stays a first-class route.
 
 The error envelope is the part a client actually depends on. From

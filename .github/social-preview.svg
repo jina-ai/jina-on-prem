@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" role="img" aria-label="jina-on-prem, air-gapped deployment toolkit for Jina AI models">
+  <title>jina-on-prem</title>
+  <rect width="1280" height="640" fill="#FBF8F1"/>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="76" y="286" font-size="94" font-weight="700" letter-spacing="-2" fill="#12233F">jina-on-prem</text>
+    <rect x="80" y="320" width="104" height="10" rx="5" fill="#F06A1F"/>
+    <text x="76" y="394" font-size="36" font-weight="600" fill="#12233F">Air-gapped deployment toolkit</text>
+    <text x="76" y="440" font-size="36" font-weight="600" fill="#12233F">for Jina AI models</text>
+  </g>
+
+  <g>
+    <rect x="790" y="106" width="414" height="428" rx="42" fill="#FFFFFF" stroke="#12233F" stroke-width="4" stroke-dasharray="14 14"/>
+
+    <!-- server -->
+    <rect x="836" y="240" width="146" height="200" rx="18" fill="#12233F"/>
+    <rect x="858" y="268" width="102" height="42" rx="8" fill="#F5EFE2"/>
+    <rect x="872" y="282" width="48" height="14" rx="4" fill="#12233F"/>
+    <circle cx="940" cy="289" r="5" fill="#F06A1F"/>
+    <rect x="858" y="326" width="102" height="42" rx="8" fill="#F5EFE2"/>
+    <rect x="872" y="340" width="48" height="14" rx="4" fill="#12233F"/>
+    <circle cx="940" cy="347" r="5" fill="#F06A1F"/>
+    <rect x="858" y="384" width="102" height="30" rx="7" fill="#F5EFE2" opacity="0.25"/>
+    <rect x="872" y="393" width="36" height="12" rx="4" fill="#F5EFE2"/>
+
+    <!-- vectors -->
+    <rect x="1030" y="332" width="28" height="108" rx="8" fill="#12233F"/>
+    <rect x="1074" y="270" width="28" height="170" rx="8" fill="#F06A1F"/>
+    <rect x="1118" y="304" width="28" height="136" rx="8" fill="#12233F"/>
+    <rect x="1162" y="238" width="28" height="202" rx="8" fill="#F06A1F"/>
+    <path d="M 1012 440 H 1200" stroke="#12233F" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

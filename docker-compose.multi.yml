@@ -19,8 +19,7 @@
 # a second service on the same card. To share one GPU, give it
 # `JINA_GPU_MEMORY_FRACTION` under `environment:` (the default is the model's
 # `gpu_memory_utilization` in the catalog) and size the other model into what
-# remains; and give its service `shm_size: 2g` and a longer healthcheck
-# `start_period`, as docker-compose.yml does.
+# remains; and set `HEALTHCHECK_START_PERIOD=600s` for a vLLM service.
 
 services:
   embed:
@@ -33,8 +32,9 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=5)"]
       interval: 30s
       timeout: 5s
-      start_period: 60s
+      start_period: ${HEALTHCHECK_START_PERIOD:-120s}
       retries: 3
+    shm_size: 2g
 
   rerank:
     image: jina/jina-reranker-v3:cpu
@@ -46,5 +46,6 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=5)"]
       interval: 30s
       timeout: 5s
-      start_period: 60s
+      start_period: ${HEALTHCHECK_START_PERIOD:-120s}
       retries: 3
+    shm_size: 2g

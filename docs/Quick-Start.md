@@ -21,13 +21,21 @@ curl /v1/embeddings]
 
 ## Prerequisites
 
-- Docker installed (`docker ps` returns without error)
-- Free disk of about twice the image size, see [Sizing & Hardware -> Disk planning](Sizing-And-Hardware#disk-planning)
+- Docker installed (`docker ps` returns without error), plus `curl` and `jq` for the verification commands
+- For GPU: an NVIDIA driver and the NVIDIA Container Toolkit (`nvidia-smi` works, and works inside a container); compare its CUDA version with the image's `ai.jina.cuda.version` label
+- Free disk of 2-3x the image size, see [Sizing & Hardware -> Disk planning](Sizing-And-Hardware#disk-planning)
 - Port 8080 available
 
 No registry account and no token. Prebuilt images live in `ghcr.io/jina-ai/jina-on-prem/*` and pull anonymously.
 
 > **Air-gapped target host?** Run steps 1-2 on a connected machine, transfer the `.tar.gz`, resume from step 3 on the offline host.
+>
+> **Two image names.** A manual `docker pull` creates `ghcr.io/jina-ai/jina-on-prem/<model>:<runtime>`. `docker load`, `bundle`, `pull-prebuilt.sh`, Compose and Kubernetes use the local name `jina/<model>:<runtime>`. Tag a manual pull before running it:
+>
+> ```bash
+> docker tag ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu \
+>   jina/jina-embeddings-v5-text-nano:cpu
+> ```
 
 ## 1. Pull the image
 
@@ -37,21 +45,16 @@ docker pull ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu
 
 For the download and on-disk size of each image, see [Sizing & Hardware -> Published image sizes](Sizing-And-Hardware#published-image-sizes).
 
-> **Apple Silicon Mac:** that command fails with `no matching manifest for linux/arm64/v8`, because prebuilts are published for `linux/amd64` only. Name the platform and Docker pulls the amd64 image to run under Rosetta emulation - correct, just slow:
->
-> ```bash
-> docker pull --platform linux/amd64 ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu
-> ```
->
-> The flag is needed again on `docker run` in step 3. See [Troubleshooting](Troubleshooting#no-matching-manifest-on-apple-silicon).
+> **arm64 hosts:** prebuilt images are `linux/amd64` only. On a non-GPU arm64 host use `--platform linux/amd64` on both `pull` and `run`; on an arm64 GPU host emulation cannot use the GPU, so build a native arm64 image instead. See [Troubleshooting](Troubleshooting#no-matching-manifest-on-arm64).
 
 ## 2. (Optional) Export for offline transport
 
-If the target host has no network:
+If the target host has no network, tag the pulled image with its local name first, then save it:
 
 ```bash
-docker save ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu \
-  | gzip > jina-v5-nano.tar.gz
+docker tag ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu \
+  jina/jina-embeddings-v5-text-nano:cpu
+docker save jina/jina-embeddings-v5-text-nano:cpu | gzip > jina-v5-nano.tar.gz
 # Transfer jina-v5-nano.tar.gz to the air-gapped host (SCP, USB, ...), then on the host:
 docker load < jina-v5-nano.tar.gz
 ```
@@ -65,19 +68,12 @@ The repo ships [`scripts/pull-prebuilt.sh`](https://github.com/jina-ai/jina-on-p
 ## 3. Run
 
 ```bash
-docker run -d --name jina-nano -p 8080:8080 \
-  ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu
+docker run -d --name jina-nano --restart unless-stopped -p 8080:8080 \
+  jina/jina-embeddings-v5-text-nano:cpu
 docker logs -f jina-nano   # watch for "Uvicorn running on http://0.0.0.0:8080"
 ```
 
-For GPU: add `--gpus all` and use the `:gpu` tag. On Apple Silicon: add `--platform linux/amd64`.
-
-> **Moving on to docker compose or Kubernetes?** The compose files and the k8s manifest look the image up by its local name, `jina/<model>:<runtime>`. `pull-prebuilt.sh` and `bundle` both produce that name. After a manual pull, add it yourself, or compose fails with `pull access denied for jina/...`:
->
-> ```bash
-> docker tag ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu \
->   jina/jina-embeddings-v5-text-nano:cpu
-> ```
+For GPU: add `--gpus all` and use the `:gpu` tag. For `jina-ocr-v1` and `jina-decision-v1`, add `--shm-size=2g`; on Compose set `HEALTHCHECK_START_PERIOD=600s`, because those images can take minutes to load. On a non-GPU arm64 host add `--platform linux/amd64` to both `pull` and `run`.
 
 ## 4. Verify
 

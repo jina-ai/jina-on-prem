@@ -1,4 +1,4 @@
-All 33 models supported by jina-on-prem, generated from [`models/catalog.json`](https://github.com/jina-ai/jina-on-prem/blob/main/models/catalog.json), which is the source of truth for every field below.
+All 32 models supported by jina-on-prem, maintained from [`models/catalog.json`](https://github.com/jina-ai/jina-on-prem/blob/main/models/catalog.json), which is the source of truth for every field below.
 
 **License note**: Models tagged `CC-BY-NC-4.0` need a commercial license for production use. Contact [Elastic sales](https://www.elastic.co/contact). **License category** is the `category` a license key has to name to cover the model (see [Licensing](Licensing)); it groups models by how they are sold, so it can differ from the section a model is listed under.
 
@@ -19,7 +19,7 @@ All 33 models supported by jina-on-prem, generated from [`models/catalog.json`](
 | `jina-embeddings-v3` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v3) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v3) | 570M | ~3GB | 8K | 1024 (matryoshka: 32-1024) | text | CC-BY-NC-4.0 | `text` |
 | `jina-clip-v1` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-clip-v1) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-clip-v1) | 223M | ~1GB | 8K | 768 | multimodal | Apache-2.0 | `multimodal` |
 | `jina-embeddings-v2-base-es` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-es) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-es) | 161M | ~1GB | 8K | 768 | text | Apache-2.0 | `text` |
-| `jina-embeddings-v2-base-code` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-code) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-code) | 137M | ~1GB | 8K | 768 | code | Apache-2.0 | `text` |
+| `jina-embeddings-v2-base-code` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-code) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-code) | 161M | ~1GB | 8K | 768 | code | Apache-2.0 | `text` |
 | `jina-embeddings-v2-base-de` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-de) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-de) | 161M | ~1GB | 8K | 768 | text | Apache-2.0 | `text` |
 | `jina-embeddings-v2-base-zh` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-zh) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-zh) | 161M | ~1GB | 8K | 768 | text | Apache-2.0 | `text` |
 | `jina-embeddings-v2-base-en` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-en) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v2-base-en) | 137M | ~1GB | 8K | 768 | text | Apache-2.0 | `text` |
@@ -63,12 +63,6 @@ All 33 models supported by jina-on-prem, generated from [`models/catalog.json`](
 | Model | Prebuilt | Params | VRAM | Context | Output | Modality | License | License category |
 |---|---|---|---|---|---|---|---|---|
 | `jina-decision-v1` | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-decision-v1) | 25.2B | ~24GB | 32K per question (256K native) | - | text | CC-BY-NC-4.0 | `decision` |
-
-## Vision-Language
-
-| Model | Prebuilt | Params | VRAM | Context | Output | Modality | License | License category |
-|---|---|---|---|---|---|---|---|---|
-| `jina-vlm` | - | 2.4B | ~6GB | 32K | - | multimodal | CC-BY-NC-4.0 | `multimodal` |
 
 ## Picking a model
 

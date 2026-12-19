@@ -1,4 +1,4 @@
-The support, maintenance, and end-of-life (EOL) policy for jina-on-prem, the self-managed, air-gapped deployment of Jina AI models. This page explains, in plain terms, how long a model you deploy will keep working, how Jina/Elastic maintains it, what "end of life" actually means when the weights live inside your own network, and - importantly - what "maintenance" can and cannot mean for a machine-learning model as opposed to ordinary software. It is the reference for support, procurement, security, and audit questions about the lifetime of a jina-on-prem deployment.
+The support, maintenance, and end-of-life (EOL) policy for jina-on-prem, the self-managed, air-gapped deployment of Jina AI models. This page explains how long a deployed model keeps working, how Jina/Elastic maintains it, what end of life means when the weights live inside your own network, and what maintenance means for a machine-learning model. It is the reference for support, procurement, security, and audit questions about the lifetime of a jina-on-prem deployment.
 
 > **Read this first.** There is no kill switch: a deployed model keeps running for as long as you run it, and end of life here only means we stop maintaining it. Production use still needs a current, in-term commercial subscription; see [Licensing and the subscription term](#licensing-and-the-subscription-term).
 
@@ -81,7 +81,7 @@ Remember what "maintenance" covers here: **runtime, dependencies, packaging, and
 
 ## Support term
 
-Support (your questions, plus deployment / integration / sizing / migration guidance) tracks the parent Elastic support entitlement and applies while a model is in the GA, Legacy, or Maintenance stage. Tiers, response targets and schedules come from that entitlement. For air-gapped and regulated deployments, support is delivered through your approved channel and never requires the model to reach the internet.
+Support (your questions, plus deployment / integration / sizing / migration guidance) tracks the parent Elastic support entitlement and applies while a model is in the GA, Legacy, or Maintenance stage. Experimental models have no support commitments. Tiers, response targets and schedules come from that entitlement. For air-gapped and regulated deployments, support is delivered through your approved channel and never requires the model to reach the internet.
 
 ## Notice and communication
 
@@ -90,13 +90,13 @@ Because nothing is ever force-retired, our notices are there to help you *plan*,
 | Event | Notice we give | Where |
 |---|---|---|
 | New GA generation released (predecessor becomes Legacy) | At release | [Model Catalog](Model-Catalog), release notes, `models/catalog.json` |
-| A generation enters **Maintenance** | Ahead of the end of its Maintenance Term | Release notes, this page, your account/support contact |
+| A generation enters **Maintenance** | At the start of its Maintenance Term | Release notes, this page, your account/support contact |
 | A generation reaches **End of Life** | Announced when the Maintenance Term ends | This page, release notes |
 | Security-critical issue that needs your action | As soon as reasonably possible | Support contact, security advisory |
 
 ## Determinism and migration guarantees
 
-- **A bundle is immutable.** The same bundle on the same hardware gives the same output; expect tiny floating-point differences across GPU types, between `:gpu` and `:gpu-opt`, and with batch composition. Reaching EOL does not change this. See [Versioning & Updates -> Embedding determinism](Versioning-And-Updates#embedding-determinism-across-versions). This is a direct consequence of frozen weights (see [Models are not software](#models-are-not-software-what-maintenance-really-means)).
+- **A bundle is immutable.** The same bundle, dtype, hardware, request shape and batch composition give the same output; expect tiny floating-point differences across GPU types, between `:gpu` and `:gpu-opt`, and with different batch composition. Reaching EOL does not change this. See [Versioning & Updates -> Embedding determinism](Versioning-And-Updates#embedding-determinism-across-versions). This is a direct consequence of frozen weights (see [Models are not software](#models-are-not-software-what-maintenance-really-means)).
 - **Upgrades are always yours to initiate**, using the blue/green pattern in [Versioning & Updates](Versioning-And-Updates). No auto-upgrade, no forced cutover, ever.
 - **Reindex planning**: moving to a newer generation changes the embeddings (that is the point of a better model), so plan a reindex window - see [Versioning & Updates -> Reindex strategy](Versioning-And-Updates#reindex-strategy).
 - **Long-term continuity**: the toolkit, Dockerfiles, and CLI are public. Even after a generation reaches EOL, you can re-bundle any model you are licensed for directly from its weights, subject to the model license. See [FAQ -> What's the long-term commitment?](FAQ).
@@ -116,22 +116,21 @@ These are independent. The absence of a technical kill switch is an availability
 
 The optional built-in [time-bound license key](Licensing) mirrors the term: it carries an expiry and can flag an out-of-term deployment, but by default it is fail-open and never blocks a running deployment, because entitlement is governed by the contract rather than by the software. See [Licensing](Licensing) for how the key works and where its capabilities end.
 
-**Lifecycle stage vs. license are also independent.** Model weights stay under their original license (most current generations are CC-BY-NC-4.0; the v2 text embeddings, `jina-clip-v1`, `jina-colbert-v1-en` and the v1 embedding and reranker models are Apache-2.0 - see [Model Catalog](Model-Catalog)). A CC-BY-NC-4.0 model in production requires a valid, in-term Elastic commercial subscription at every lifecycle stage. Reaching EOL neither grants new license rights nor extends your subscription term.
+**Lifecycle stage vs. license are also independent.** Model weights stay under their original license (all catalog models are CC-BY-NC-4.0 except `jina-embeddings-v4` under the Qwen Research License and the Apache-2.0 models: the v2 text embeddings, `jina-embedding-b-en-v1`, `jina-clip-v1`, `jina-colbert-v1-en` and the v1 rerankers - see [Model Catalog](Model-Catalog)). A CC-BY-NC-4.0 model in production requires a valid, in-term Elastic commercial subscription at every lifecycle stage. Reaching EOL neither grants new license rights nor extends your subscription term.
 
 ## Current lifecycle status
 
 Generation-level status. Individual model IDs and per-model licenses are in the [Model Catalog](Model-Catalog).
 
-| Capability | GA (recommended) | Legacy / Maintenance | Notes |
+| Capability | GA (recommended) | Legacy / Maintenance / Experimental | Notes |
 |---|---|---|---|
-| Text embedding | `jina-embeddings-v5-text-small` / `-nano` (GA 2026-02-18) | `jina-embeddings-v3` (Maintenance) | v2 base models (Apache-2.0) remain available for license-free evaluation |
+| Text embedding | `jina-embeddings-v5-text-small` / `-nano` (GA 2026-02-18) | `jina-embeddings-v3` (Maintenance) | v2 base models are Apache-2.0; any model can be evaluated for non-commercial use |
 | Multimodal embedding | `jina-embeddings-v5.1-omni-small` / `-nano` (GA 2026-12-18) | `jina-embeddings-v5-omni-small` / `-nano`, `jina-embeddings-v4` (Legacy; Qwen Research License), `jina-clip-v2` | v5.1 supersedes v5-omni; v4 and clip-v2 legacy |
 | Code embedding | `jina-code-embeddings-1.5b` / `0.5b` (GA 2025-09-01) | - | |
 | Reranker | `jina-reranker-v3.5` (GA 2026-07-27) | `jina-reranker-v3` (GA 2025-10-01), `jina-reranker-m0` (multimodal), `jina-reranker-v2-base-multilingual` | |
 | Reader / HTML-to-Markdown | `ReaderLM-v2` (GA 2025-01-16) | `reader-lm-1.5b` / `-0.5b` | |
 | Document OCR | `jina-ocr-v1` (GA 2026-09-14) | - | GPU only; served on vLLM |
-| Decision | `jina-decision-v1` (released 2026-12-15) | - | Experimental: no support commitments; GPU only; served on vLLM |
-| Vision-language | `jina-vlm` (GA 2025-12-04) | - | |
+| Decision | - | `jina-decision-v1` (Experimental, released 2026-12-15) | Experimental: no support commitments, not sold commercially; GPU only; served on vLLM |
 
 > Dates are model GA (initial public release) dates from the official model catalog. This table is generation-level planning guidance; it is not a commitment to retire any model on a specific date, because jina-on-prem models are not retired.
 

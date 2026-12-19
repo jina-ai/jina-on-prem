@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" role="img" aria-label="Three deployment topologies: single container, replicas behind a proxy, and Kubernetes">
+  <title>Deployment topologies</title>
+  <rect width="1600" height="600" fill="#FFFFFF"/>
+
+  <!-- Panel 1: single host -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="56" y="48" width="460" height="500" rx="30" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <text x="96" y="110" font-size="28" font-weight="700" fill="#12233F">Single host</text>
+    <text x="96" y="142" font-size="20" fill="#3A4654">Docker or Compose</text>
+
+    <rect x="112" y="208" width="348" height="172" rx="24" fill="#12233F"/>
+    <rect x="144" y="240" width="56" height="56" rx="12" fill="#F06A1F"/>
+    <path d="M 158 258 H 186 M 158 274 H 178" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+    <text x="220" y="270" font-size="24" font-weight="700" fill="#F5EFE2">jina-embed</text>
+    <text x="220" y="300" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#F5EFE2" opacity="0.8">:8080</text>
+    <text x="144" y="350" font-size="19" fill="#F5EFE2" opacity="0.75">one model per container</text>
+
+    <rect x="112" y="420" width="348" height="66" rx="16" fill="#FFFFFF" stroke="#12233F" stroke-width="3"/>
+    <text x="286" y="461" text-anchor="middle" font-size="22" font-weight="600" fill="#12233F">app or Elasticsearch</text>
+  </g>
+
+  <!-- Panel 2: replicas + proxy -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="570" y="48" width="460" height="500" rx="30" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <text x="610" y="110" font-size="28" font-weight="700" fill="#12233F">Replicas behind a proxy</text>
+    <text x="610" y="142" font-size="20" fill="#3A4654">one URL for Elasticsearch</text>
+
+    <rect x="650" y="190" width="300" height="76" rx="18" fill="#FFFFFF" stroke="#12233F" stroke-width="3"/>
+    <text x="800" y="237" text-anchor="middle" font-size="23" font-weight="600" fill="#12233F">nginx :8080</text>
+
+    <path d="M 800 266 V 318" fill="none" stroke="#12233F" stroke-width="4"/>
+    <path d="M 696 318 H 904" fill="none" stroke="#12233F" stroke-width="4"/>
+    <path d="M 800 318 V 352 M 696 318 V 352 M 904 318 V 352" fill="none" stroke="#12233F" stroke-width="4"/>
+
+    <rect x="620" y="356" width="150" height="90" rx="16" fill="#12233F"/>
+    <text x="695" y="397" text-anchor="middle" font-size="20" font-weight="600" fill="#F5EFE2">replica 1</text>
+    <text x="695" y="423" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#F5EFE2" opacity="0.8">:8080</text>
+
+    <rect x="830" y="356" width="150" height="90" rx="16" fill="#F06A1F"/>
+    <text x="905" y="397" text-anchor="middle" font-size="20" font-weight="600" fill="#12233F">replica 2</text>
+    <text x="905" y="423" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#12233F" opacity="0.8">:8080</text>
+  </g>
+
+  <!-- Panel 3: Kubernetes -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="1084" y="48" width="460" height="500" rx="30" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <text x="1124" y="110" font-size="28" font-weight="700" fill="#12233F">Kubernetes</text>
+    <text x="1124" y="142" font-size="20" fill="#3A4654">Service, Ingress, GPU nodes</text>
+
+    <rect x="1124" y="188" width="380" height="286" rx="26" fill="#FFFFFF" stroke="#12233F" stroke-width="3" stroke-dasharray="10 10"/>
+    <text x="1156" y="228" font-size="19" font-weight="600" letter-spacing="2" fill="#12233F">CLUSTER</text>
+
+    <rect x="1150" y="254" width="146" height="146" rx="18" fill="#12233F"/>
+    <text x="1223" y="310" text-anchor="middle" font-size="20" font-weight="600" fill="#F5EFE2">pod 1</text>
+    <text x="1223" y="342" text-anchor="middle" font-size="17" fill="#F5EFE2" opacity="0.72">GPU</text>
+
+    <rect x="1322" y="254" width="146" height="146" rx="18" fill="#F06A1F"/>
+    <text x="1395" y="310" text-anchor="middle" font-size="20" font-weight="600" fill="#12233F">pod 2</text>
+    <text x="1395" y="342" text-anchor="middle" font-size="17" fill="#12233F" opacity="0.72">GPU</text>
+
+    <rect x="1150" y="430" width="318" height="26" rx="13" fill="#12233F"/>
+  </g>
+</svg>

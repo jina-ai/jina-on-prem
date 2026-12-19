@@ -5,11 +5,11 @@ A deployed jina-on-prem server exposes five provider API schemas on the same por
    ────────────────────────────────────────────────────────────────
    Jina API client        ──►  POST /v1/embeddings           ┐
    OpenAI SDK             ──►  POST /v1/embeddings           │
-   Voyage SDK             ──►  POST /v1/multimodalembeddings │
+   Voyage SDK             ──►  POST /v1/embeddings, /v1/multimodalembeddings │
    Cohere SDK             ──►  POST /v2/embed                ├──►  FastAPI server
    Google AI SDK          ──►  POST /v1/models/X:embedContent│         │
    reranker client        ──►  POST /v1/rerank, /v2/rerank   │         ▼
-   reader / VLM / OCR     ──►  POST /v1/chat/completions     │   model.encode()
+   reader / OCR           ──►  POST /v1/chat/completions     │   model.encode()
    decision               ──►  POST /v1/decisions            │
    ES inference           ──►  service: openai | cohere      ┘
                                                                        │
@@ -33,16 +33,16 @@ A deployed jina-on-prem server exposes five provider API schemas on the same por
 
 The Cohere schema is served on its v2 paths, which is what a current Cohere SDK calls.
 
-The reader, VLM and OCR models serve `POST /v1/chat/completions` instead of an embedding endpoint - they generate text. The decision model serves `POST /v1/decisions`; its alias `POST /v1/systemone` answers the same request. Each model's `api_endpoint` field in the catalog says which endpoint it answers on, and so does `GET /health`.
+The reader and OCR models serve `POST /v1/chat/completions` instead of an embedding endpoint - they generate text. The decision model serves `POST /v1/decisions`; its alias `POST /v1/systemone` answers the same request. Each model's `api_endpoint` field in the catalog says which endpoint it answers on, and so does `GET /health`.
 
 ### Document OCR (`jina-ocr-v1`)
 
-One page image per request, as an `image_url` part (`http(s)` or a `data:` URL), with the instruction as a text part beside it. The answer is the page as Markdown: tables as HTML, formulas as LaTeX.
+One page image per request, as an `image_url` part (`http(s)` or a `data:` URL), with the instruction as a text part beside it. The answer is the page as Markdown: tables as HTML, formulas as LaTeX. The model is generative and returns Markdown, not structured JSON; pass the Markdown to an LLM if you need fields. Rotated and blank pages are known weak cases.
 
 ```bash
 curl http://localhost:8080/v1/chat/completions -H 'Content-Type: application/json' -d '{
   "messages": [{"role": "user", "content": [
-    {"type": "image_url", "image_url": {"url": "data:image/png;base64,'$(base64 -w0 page.png)'"}},
+    {"type": "image_url", "image_url": {"url": "data:image/png;base64,'$(base64 < page.png | tr -d '\n')'"}},
     {"type": "text", "text": "Transcribe the provided document image into a clean Markdown format, preserving the natural reading order."}
   ]}],
   "stream": true
@@ -51,7 +51,7 @@ curl http://localhost:8080/v1/chat/completions -H 'Content-Type: application/jso
 
 This model is served on vLLM, and its chat route is vLLM's own OpenAI-compatible handler, so the request fields, `stream: true`, `finish_reason` and error bodies are vLLM's. Two images in one request, or a `max_tokens` above what the model generates, are refused with a 400 that names the problem. A PDF is not read directly: render each page to an image first. Deployment notes (GPU only, `--shm-size`, cold start): [README, Models served on vLLM](https://github.com/jina-ai/jina-on-prem#models-served-on-vllm).
 
-### Decision models (`jina-decision-v1`)
+### Decision model (`jina-decision-v1`)
 
 One `state` and 1 to 128 closed `questions` keyed by id. Each question is a `choice` over 2 to 255 options, a `noul` (yes/no), or a `score` over 2 to 10 ordered levels. The answer carries a probability per option and no generated text. `POST /v1/systemone` is an alias of `POST /v1/decisions`.
 
@@ -79,10 +79,10 @@ Response:
   "model": "jina-decision-v1",
   "usage": {"input_tokens": 312, "output_tokens": 3, "total_tokens": 315},
   "answers": {
-    "team": {"type": "choice", "choice": "support", "confidence": 0.94,
+    "team": {"type": "choice", "choice": "support", "confidence": 0.925,
              "probabilities": {"billing": 0.02, "support": 0.95, "sales": 0.03}},
     "blocked": {"type": "noul", "noul": 0.97},
-    "severity": {"type": "score", "score": 3.09, "confidence": 0.71,
+    "severity": {"type": "score", "score": 2.96, "confidence": 0.72,
                  "legend": {"0": "none", "1": "low", "2": "moderate", "3": "high", "4": "critical"},
                  "probabilities": {"0": 0.01, "1": 0.04, "2": 0.08, "3": 0.72, "4": 0.15}}
   }
@@ -97,7 +97,7 @@ Question fields:
 | `noul` | optional `{"true": description, "false": description}` | `noul`, the probability of true/yes |
 | `score` | list of 2 to 10 level descriptions, lowest first | fractional expected level in `score`, `probabilities` and `legend` keyed `"0"`..`"n-1"`, `confidence` |
 
-`state` can be a string, object or array; non-strings are serialised as compact JSON. Each question's rendered prompt (state plus question) is limited to 32K tokens; the model's native context is 256K, and the image uses the hosted API's per-question 32K cap to fit a 24 GB card. `confidence` is not the probability that the answer is correct. Probabilities are not bit-deterministic: repeated calls and option reordering move them slightly. The model is an experimental, text-only, GPU-only NVFP4 checkpoint served on vLLM; deployment notes: [README, Models served on vLLM](https://github.com/jina-ai/jina-on-prem#models-served-on-vllm).
+`state` can be a string, object or array; non-strings are serialised as compact JSON. Each question's rendered prompt (state plus question) is limited to 32K tokens; the model's native context is 256K, and the image uses the hosted API's per-question 32K cap to fit a 24 GB card. `confidence` is not the probability that the answer is correct. Probabilities are not bit-deterministic: repeated calls and option reordering move them by about 0.02 normally and up to about 0.2 under load or with reordered options. The model is experimental, has no support commitments, is not sold commercially, and is a text-only, GPU-only NVFP4 checkpoint served on vLLM. When migrating from Jev, send `model: jina-decision-v1` explicitly; the SDK default `jev-latest` returns 422. Deployment notes: [README, Models served on vLLM](https://github.com/jina-ai/jina-on-prem#models-served-on-vllm).
 
 ## Health
 
@@ -231,9 +231,9 @@ Timing is reported in the `X-Jina-Elapsed-Ms` and `X-Jina-Tok-Per-S` response he
 
 > Every container mounts all five schemas, but only the ones its model can serve return a result: a reranker answers `/v1/rerank` and `/v2/rerank`, and returns HTTP 400 on `/v1/embeddings` with a message naming the endpoint to use. Run one container per role.
 
-## Multimodal inputs (omni / clip / v4 / vlm)
+## Multimodal inputs
 
-Multimodal models accept images, audio, and video alongside text. Media can be sent as inline base64, as a `data:` URL, or as an `http(s)` URL that the server fetches under a size cap, a timeout and a redirect limit, the constants at the top of `server/media.py`. In an air-gapped network a URL fetch fails, so send media inline there. 10 MB per input by default; a model whose catalog entry sets `max_media_bytes` allows that much instead.
+The v5.1 and v5 omni models accept text, image, audio, video and PDF. `jina-clip-v1` and `jina-clip-v2` accept text and image; `jina-embeddings-v4` accepts text and image; `jina-reranker-m0` accepts text and image query/document pairs. Media can be sent as inline base64, as a `data:` URL, or as an `http(s)` URL that the server fetches under a size cap, a timeout and a redirect limit, the constants at the top of `server/media.py`. In an air-gapped network a URL fetch fails, so send media inline there. 10 MB per input by default; a model whose catalog entry sets `max_media_bytes` allows that much instead.
 
 ```bash
 # Image-only embedding
@@ -251,7 +251,7 @@ curl -s http://localhost:8080/v1/embeddings \
        ]}]}'
 ```
 
-Text-only models return HTTP 400 with a helpful list of multimodal-capable model IDs if you send multimodal input.
+Text-only models return HTTP 400 with a helpful list of multimodal-capable model IDs if you send multimodal input. The catalog is the source of truth for each model's supported inputs.
 
 ### PDF (v5-omni / v5.1-omni)
 

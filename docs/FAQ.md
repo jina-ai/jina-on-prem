@@ -1,96 +1,108 @@
 Common questions with short answers.
 
-## Business / licensing
+## Business and licensing
 
 **Do we need to buy a license?**
-For most production use yes - Jina v5 and v3 models are CC-BY-NC-4.0, whose "NC" forbids commercial use without a license, and v4 is under the Qwen Research License. The Apache-2.0 models, free for any use, are the v2 text embeddings (`jina-embeddings-v2-base-*`), `jina-clip-v1`, `jina-colbert-v1-en` and the v1 embedding and reranker models; the License column of the [Model Catalog](Model-Catalog) is authoritative. Contact [Elastic sales](https://www.elastic.co/contact). The CLI, the toolkit and the Dockerfiles are public on GitHub.
+Commercial production use of most models needs one. Every catalog model is CC-BY-NC-4.0 except `jina-embeddings-v4` under the Qwen Research License and the Apache-2.0 models: the v2 text embeddings, `jina-embedding-b-en-v1`, `jina-clip-v1`, `jina-colbert-v1-en` and the v1 rerankers. CC-BY-NC-4.0 forbids commercial use without a license. Contact [Elastic sales](https://www.elastic.co/contact). The License column of the [Model Catalog](Model-Catalog) is authoritative.
 
 **Can I evaluate without a commercial license?**
-Yes - use any Apache-2.0 model (`jina-embeddings-v2-base-en`, `jina-clip-v1`, `jina-reranker-v1-*`). Quality is older but the deployment workflow is identical. Upgrade to a v5 model when you are ready for production.
+Yes. Any catalog model, including CC-BY-NC-4.0 models, may be downloaded and evaluated for internal, non-commercial testing from this repo or Hugging Face. Commercial or production use needs an Elastic commercial license. The Apache-2.0 models above are also free for commercial use. The deployment workflow is identical for every model.
+
+**Is Jina On-Prem included in my Elastic Enterprise subscription?**
+No. It is a separate commercial license with its own entitlement and pricing. Contact [Elastic sales](https://www.elastic.co/contact).
+
+**Does `jina-decision-v1` have commercial support?**
+No. `jina-decision-v1` is experimental: it is not sold commercially and has no support commitments. It is published for evaluation and integration testing.
 
 **Where do the weights come from?**
-Hugging Face Hub at bundle time. Repos under `jinaai/` org. Once bundled, the offline deploy never touches Hugging Face.
+Hugging Face Hub at bundle time, from `jinaai/` repositories. Once bundled, the offline deploy never touches Hugging Face. A gated or unavailable repository needs `HF_TOKEN`, or use the prebuilt image.
 
 **Does this phone home or send telemetry?**
-No. The toolkit has no analytics, no license server, no version-check ping. The license key is checked locally with an HMAC signature comparison, with no network involved. `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` are baked into the image.
+No. The toolkit has no analytics, no license server and no version-check ping. The license key is checked locally with an HMAC signature comparison. `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` are baked into the image.
 
 ## Technical
 
 **Is internet required during deploy?**
-No. Internet is only needed during *bundling* (downloading model weights). The bundle is a single `.tar.gz` that can be transferred via any approved channel.
+No. Internet is only needed during bundling, to download model weights and build dependencies. The bundle is a single `.tar.gz` transferred over any approved channel.
 
 **Is a GPU required?**
-No, but throughput will be much lower on CPU. See [Sizing & Hardware](Sizing-And-Hardware).
+No, but throughput is much lower on CPU. `jina-ocr-v1` and `jina-decision-v1` are GPU only. See [Sizing and Hardware](Sizing-And-Hardware).
 
-**Can we run multiple models on the same host?**
-Yes - each is a separate container on a separate port. With 1xL4 (24 GB VRAM) you can hold two ~3GB-VRAM models comfortably.
+**Which platforms and GPUs are supported?**
+Prebuilt images are `linux/amd64` and run on Linux hosts with Docker 24+. CPU images run on any x86_64 Linux host. GPU images cover NVIDIA Ampere, Ada and Hopper cards such as L4, A10G, A100, H100 and RTX PRO 6000, subject to the driver version in the image's `ai.jina.cuda.version` label. The two vLLM images ship CUDA 13.2, so check the driver requirement before deploying them. ARM64 hosts, including NVIDIA DGX Spark / GB10 and Grace servers, are not supported by the prebuilt GPU images: they are amd64 only, and QEMU emulation cannot use an NVIDIA GPU. Build a native arm64 image for those hosts after validating the CUDA and PyTorch stack. See [Sizing and Hardware -> Supported platforms](Sizing-And-Hardware#supported-platforms).
+
+**Can I run multiple models on the same host?**
+Yes. Each model is a separate container on its own port. One L4 (24 GB) comfortably holds two models that need about 3 GB each. `jina-ocr-v1` and `jina-decision-v1` pre-allocate most of a 24 GB card; lower `JINA_GPU_MEMORY_FRACTION` to share the GPU with another container.
 
 **Does it support Kubernetes?**
-Yes, no special integration - it's just a stateless container with one HTTP port. Sample manifest in [Sizing & Hardware -> Redundancy](Sizing-And-Hardware#redundancy).
+Yes. It is a stateless container with one HTTP port. A sample manifest with probes, security context and `/dev/shm` is in [`k8s/jina-on-prem.yaml`](https://github.com/jina-ai/jina-on-prem/blob/main/k8s/jina-on-prem.yaml).
 
 **Can I run it on Apple Silicon?**
-Yes, with a flag. The CPU image is `linux/amd64`, so `docker pull` fails with `no matching manifest for linux/arm64/v8` until you pass `--platform linux/amd64` to both `pull` and `run` (see [Troubleshooting](Troubleshooting#no-matching-manifest-on-apple-silicon)). It then works under Rosetta emulation but is slow. To develop against the API on a Mac, skip Docker and run the server directly: `python jina-on-prem.py serve --model X` uses native arm64 PyTorch.
+Only for development. Prebuilt images are `linux/amd64`; a CPU image runs under `--platform linux/amd64` emulation, slowly. For native arm64 development, `python jina-on-prem.py serve` works with the model's catalog dependency pins, but default bf16 is slower than emulated fp16 on Apple GPUs in current PyTorch builds. `JINA_CPU_AUTOCAST=off` or `JINA_DTYPE=float32` uses more memory and is faster; measure on your machine. Mac is not a supported production deployment target.
 
-**Will it work with our load balancer / WAF?**
-Yes - it's plain HTTP/JSON. Add TLS, auth headers, IP allow-lists at the LB layer.
+**Will it work with our load balancer or WAF?**
+Yes. It serves plain HTTP/JSON. Add TLS, authentication headers and IP allow-lists at the load balancer.
 
-**What if the model upstream gets pulled from Hugging Face?**
-The bundle has the weights frozen. The deployed container will keep working forever, regardless of upstream changes.
+**What if the model upstream is removed from Hugging Face?**
+The bundle has the weights frozen. The deployed container keeps working regardless of upstream changes.
 
 ## Integration
 
 **Is it OpenAI-compatible?**
-Yes. `POST /v1/embeddings` accepts and returns the OpenAI schema. Drop in via `openai.OpenAI(base_url=...)`.
+Yes. `POST /v1/embeddings` accepts and returns the OpenAI schema. Drop in with `openai.OpenAI(base_url=...)`.
 
 **Does it work with Elasticsearch inference service?**
-Yes - register it as `service: openai` for embeddings, `service: cohere` for reranking. Walkthrough in [Elasticsearch Integration](Elasticsearch-Integration).
+Yes for text embeddings and rerankers: register embeddings as `service: openai` and rerankers as `service: cohere`. Multimodal embeddings cannot be registered through Elasticsearch's local `openai` text-embedding service today. The `jinaai` service is hosted-cloud only. See [Elasticsearch Integration -> Limits in Elasticsearch](Elasticsearch-Integration#limits-in-elasticsearch).
 
-**Does it work with LlamaIndex / LangChain / Haystack?**
-Yes - any framework that takes an OpenAI-compatible endpoint or Cohere-compatible endpoint works. Just point `base_url` at the deployed host.
+**Can Elasticsearch `document_extraction` use an air-gapped Reader?**
+No. The `document_extraction` task type uses Jina Reader through EIS or Cloud Connect and does not accept a custom endpoint for an open-source Reader deployment. `jina-ocr-v1` is available on-premise and can be called by your application to convert page images to Markdown before indexing, but it is not wired into Elasticsearch's `document_extraction` task. `ReaderLM-v2` and `reader-lm-*` are separate HTML-to-Markdown generation models, not the Jina Reader product.
 
-**Can it serve embeddings AND reranking from the same container?**
-No - one container hosts one model. Run two containers for two models.
+**Does it work with LlamaIndex, LangChain or Haystack?**
+Yes. Any framework that accepts an OpenAI-compatible or Cohere-compatible endpoint works. Point `base_url` at the deployed host.
+
+**Can one container serve embeddings and reranking?**
+No. One container hosts one model. Run two containers for two models.
 
 **Does the Gemini schema work with the Google AI SDK?**
-The endpoint shape matches `models/{model}:embedContent` and `:batchEmbedContents`. SDK clients that hit those endpoints by URL will work; SDK clients that go through Google's auth flow won't (this is an in-network endpoint, no auth).
+The endpoint shape matches `models/{model}:embedContent` and `:batchEmbedContents`. SDK clients that call those URLs work; clients that require Google's auth flow do not, since this is an in-network endpoint with no auth.
 
 ## Operations
 
 **How do I update to a new model version?**
-Build a new bundle on the connected machine, transfer it, `docker load`, point the load balancer at the new container, drain the old one. No state to migrate.
+Build a new bundle on the connected machine, transfer it, run `docker load`, point the load balancer at the new container and drain the old one. There is no state to migrate. Re-embed existing vectors when the model changes; vectors from different model generations are not interchangeable.
 
 **How do I monitor it?**
-`GET /health` for liveness/readiness probes. Any HTTP-level metric (request rate, latency, error code) via your usual stack (Prometheus pull from in front of the LB, or sidecar exporter). The container has no `/metrics` endpoint, but `/health` carries a `throughput` block once it has served a request, and every inference response carries `X-Jina-Elapsed-Ms` and `X-Jina-Tok-Per-S` headers.
+`GET /health` for liveness and readiness probes. Use your usual HTTP metrics for request rate, latency and error codes. The container has no `/metrics` endpoint, but `/health` carries a `throughput` block after it has served a request, and every inference response carries `X-Jina-Elapsed-Ms` and `X-Jina-Tok-Per-S` headers.
 
-**How do I know my embeddings are deterministic across deploys?**
-Same model, same dtype (`gpu_dtype` in catalog), same transformers/torch versions, same input, same hardware -> same output. The bundle pins all of these. Across GPU types, between `:gpu` and `:gpu-opt`, and with different batch composition, expect tiny floating-point differences; compare with cosine similarity rather than a hash.
+**How do I know embeddings are deterministic across deploys?**
+The same bundle, hardware, dtype, request shape and batch composition produce the same output. Across GPU types, between `:gpu` and `:gpu-opt`, and with different batch composition, expect tiny floating-point differences; compare with cosine similarity. dtype is fp16 by default, the value of `gpu_dtype` in the catalog where set, and float32 for the v2 text models.
 
 **Can I rotate models without downtime?**
-Yes - blue/green at the load balancer. Bring up a second container with the new model on a different port, switch the LB target, then tear down the old.
+Yes. Use blue/green at the load balancer: bring up a second container on another port, switch the target and tear down the old one.
 
 **What logs does the container emit?**
-FastAPI access logs + model load info + warnings. `docker logs <container>` to see them. Quiet by default (no per-request payload logging).
+FastAPI access logs, model load messages and warnings. Use `docker logs <container>`. Request payloads are not logged.
 
-## Comparison with alternatives
+**What is the image CVE and rebuild policy?**
+Images use current Wolfi and distroless bases, with the vLLM release image as the documented exception. Images are rebuilt for dependency and base-image security fixes through Elastic's scanning process, and each image reports its runtime CUDA version in a label. A dependency or torch update can change numerics, so we verify outputs against reference results before publishing a rebuilt image. Pin production deployments by digest. No image can promise zero CVEs; report a finding through [Support](Support).
 
-**"Why not Ollama / vLLM / LocalAI?"**
-Those are great projects for hosted-yourself LLMs. jina-on-prem is specifically for *embeddings*, *rerankers*, document reading and closed decisions (the search workload, plus `jina-ocr-v1`, which turns a page image into Markdown, and `jina-decision-v1`, which answers closed questions about a state), wraps Jina-specific models with their custom tokenizers and adapters, and standardizes on a multi-schema API. For open-ended LLM chat, use Ollama or vLLM separately. `jina-ocr-v1` and `jina-decision-v1` themselves run on vLLM inside their images, so you get vLLM's speed without running vLLM yourself.
+**Can I patch the model to fix accuracy on our task?**
+No. Quality is baked into the frozen weights. Better quality on a task comes from a newer model generation, which you adopt as a migration. We maintain the runtime, dependencies and quantized builds of the same weights, not learned behaviour. See [Product and Model Lifecycle](Product-And-Model-Lifecycle).
 
-**"Why not export the model to ONNX and run with onnxruntime?"**
-You can, and for some models that's a fine path. jina-on-prem's value-add is: pinning the exact transformers/torch versions per model (custom code requires specific versions), wrapping the multi-schema API, and the bundle-and-transfer workflow with documented walkthroughs. ONNX export drops some model-specific code paths (LoRA adapters, custom rerankers) that the maintained Python implementation supports.
+## Model-specific questions
 
-**"Can you guarantee it never sends data out?"**
-Yes by design - HF_HUB_OFFLINE=1 + TRANSFORMERS_OFFLINE=1, and the one outbound code path is the media URL fetch, reachable only by a request that carries an `http(s)` media URL. The image and source code on GitHub are auditable. Stronger guarantee: run it on a host with no egress route at all (most air-gapped environments already enforce this).
+**Does `jina-ocr-v1` return structured fields or JSON?**
+It returns Markdown for one page image, with tables as HTML and formulas as LaTeX. For structured extraction, pass that Markdown to an LLM or parser. Rotated pages and blank pages are known weak cases; check them in your evaluation.
 
-**"What's the long-term commitment?"**
-The toolkit, Dockerfiles, and CLI are public. The images you hold keep working, and `serve --local-path` runs a model from a local copy of its weights. The CC-BY-NC license on the weights is what a commercial license covers, not the runtime. For the full support/maintenance horizon and what "end of life" means for an air-gapped model, see [Product & Model Lifecycle (EOL)](Product-And-Model-Lifecycle).
+**Why are probabilities from `jina-decision-v1` not bit-identical between calls?**
+It is a sampled numerical model under batching; repeated calls and reordered options move probabilities by about 0.02 normally and up to about 0.2 under load. Treat differences below that as noise. Under 24 GB, the image serves 32K tokens per question rather than the 256K native context.
 
-**"Can you patch the model to fix its accuracy on our task, like a software bug?"**
-No. A model's quality is baked into its frozen, trained weights - there is no line of code to change. Better quality on a task only comes from a newer model generation (new weights), which you adopt as a migration on your own schedule. Within a generation we maintain the runtime, dependencies, and quantized builds of the same weights - not the model's learned behaviour. Full explanation: [Product & Model Lifecycle -> Models are not software](Product-And-Model-Lifecycle#models-are-not-software-what-maintenance-really-means).
+**What does "multimodal" mean on each model?**
+The v5.1 and v5 omni models accept text, image, audio, video and PDF. `jina-embeddings-v4` accepts text and image. `jina-clip-v1` and `jina-clip-v2` accept text and image. `jina-reranker-m0` accepts text and image query/document pairs. `jina-ocr-v1` accepts a page image. Other models are text only.
 
 ## Next
 
-- [Product & Model Lifecycle (EOL)](Product-And-Model-Lifecycle) - how long a deployed model is supported
+- [Product and Model Lifecycle](Product-And-Model-Lifecycle) - support and maintenance policy
 - [Troubleshooting](Troubleshooting) - errors and fixes
 - [Deployment Patterns](Deployment-Patterns) - applied use cases
-- [API Reference](API-Reference) - exact request/response shapes
+- [API Reference](API-Reference) - request and response shapes

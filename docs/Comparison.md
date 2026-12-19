@@ -2,19 +2,19 @@ How jina-on-prem compares to common alternatives.
 
 ```mermaid
 flowchart TB
-    classDef use fill:#d9f5e0,stroke:#1f8f3a
-    classDef skip fill:#ffe0e0,stroke:#c44
+    classDef use fill:#F5EFE2,stroke:#12233F,color:#12233F
+    classDef skip fill:#FFFFFF,stroke:#7A8591,color:#12233F
 
-    Q{Workload?} --> E[Embeddings or reranking]
-    Q --> V[Vision-language reading
-with jina-vlm]
+    Q{Workload?} --> E[Embeddings, reranking or decisions]
     Q --> D[Document OCR
 with jina-ocr-v1]
+    Q --> R[HTML to Markdown
+with ReaderLM]
     Q --> C[General LLM chat / generation]
 
     E --> Air[Use jina-on-prem]:::use
-    V --> Air
     D --> Air
+    R --> Air
     C --> O[Use Ollama or vLLM]:::skip
 
     Air --> N{Network?}
@@ -28,9 +28,9 @@ with jina-ocr-v1]
 
 | | Ollama | jina-on-prem |
 |---|---|---|
-| Workload | LLM chat / generation | embeddings, reranking, readers, document OCR, decisions |
+| Workload | LLM chat / generation | embeddings, reranking, ReaderLM, document OCR, decisions |
 | Model format | GGUF (llama.cpp) | full PyTorch / SentenceTransformers |
-| Quantization story | aggressive (Q4_K_M is default) | bundle ships original precision |
+| Quantization story | aggressive (Q4_K_M is default) | original precision except cataloged quantized checkpoints such as decision NVFP4 |
 | Out-of-the-box embeddings | yes, general-purpose models | yes, Jina v5/v4/v3 |
 | Out-of-the-box reranking | no | yes (`/v1/rerank`) |
 | Multi-schema API | Ollama native + OpenAI-compatible | Jina + OpenAI + Cohere + Gemini + Voyage |
@@ -45,12 +45,12 @@ with jina-ocr-v1]
 
 | | vLLM | jina-on-prem |
 |---|---|---|
-| Workload | LLM chat at scale; also serves some embedding and reranking models | embeddings, reranking, document OCR |
+| Workload | LLM chat at scale; also serves some embedding and reranking models | embeddings, reranking, document OCR, decisions |
 | Throughput optimization | PagedAttention, continuous batching | batched forward passes, plus a server-side dynamic batcher on `:gpu-opt`; vLLM's continuous batching for `jina-ocr-v1` and `jina-decision-v1` |
 | Multi-GPU sharding | tensor parallelism, pipeline parallelism | one model per container |
 | OpenAI compat | yes (chat completions, embeddings) | yes (embeddings, chat completions) |
 | Air-gap story | works offline if you preload, no toolchain | full bundle-and-transfer toolchain |
-| Multimodal | growing (image-text models) | yes (clip-v2, v4, omni, vlm) |
+| Multimodal | growing (image-text models) | yes (omni audio/video/PDF, clip text+image, v4 text+image, reranker-m0) |
 
 jina-on-prem serves embeddings and reranking on its own runtime, and adds the multi-schema API, offline bundling and the license gate on top. It uses vLLM for `jina-ocr-v1` and `jina-decision-v1`, on an in-process engine behind the same port, license gate and air-gap bundle as every other model, so you do not run vLLM yourself to get them.
 
@@ -93,7 +93,7 @@ You could build your own Docker image with HF transformers and the model weights
 - **Pinned deps per model**, readable straight out of `models/catalog.json`
 - **Multi-schema API** (Jina + OpenAI + Cohere + Gemini + Voyage) - the adapters in `server/adapters/`, error envelopes included, that you don't have to write
 - **Patched custom code** for offline use (delete model repo requirements.txt, monkeypatch `trust_remote_code`)
-- **Tested workflow** for every catalog model including the gnarly ones (omni multimodal, Qwen3-based rerankers, ColBERT, ReaderLM, VLM, OCR on vLLM)
+- **Tested workflow** for every catalog model, including omni multimodal, Qwen3-based rerankers, ColBERT, ReaderLM, OCR and decision models on vLLM
 - **Maintained**: when upstream changes break a model, the catalog is updated and a new bundle is shipped
 
 DIY is a valid path if you're customizing heavily. jina-on-prem is the curated default.
