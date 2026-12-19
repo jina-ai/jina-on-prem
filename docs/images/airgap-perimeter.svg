@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" role="img" aria-label="Internet traffic is blocked at the air-gap boundary while inference runs inside">
+  <title>No network crosses the boundary</title>
+  <rect width="1600" height="520" fill="#FFFFFF"/>
+
+  <!-- Internet cloud -->
+  <g>
+    <path d="M 132 246
+             C 84 246 54 210 64 172
+             C 73 140 102 124 134 130
+             C 146 82 194 54 242 66
+             C 282 76 312 106 320 142
+             C 362 136 402 164 406 204
+             C 410 230 388 252 356 252
+             Z"
+          fill="#F5EFE2" stroke="#12233F" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="150" cy="190" r="8" fill="#12233F"/>
+    <circle cx="218" cy="152" r="8" fill="#12233F"/>
+    <circle cx="292" cy="190" r="8" fill="#12233F"/>
+    <path d="M 150 190 L 218 152 L 292 190" fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="235" y="336" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#12233F">Internet</text>
+  </g>
+
+  <!-- Blocked outbound path -->
+  <g>
+    <path d="M 450 212 H 676" fill="none" stroke="#12233F" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round"/>
+    <path d="M 658 190 L 686 212 L 658 234" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="734" y="142" width="22" height="140" rx="11" fill="#F06A1F"/>
+    <path d="M 692 212 H 728" fill="none" stroke="#F06A1F" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="745" cy="292" r="5" fill="#F06A1F"/>
+  </g>
+
+  <!-- Air-gap perimeter -->
+  <g>
+    <rect x="828" y="64" width="700" height="396" rx="40" fill="#FAF7F0" stroke="#12233F" stroke-width="4" stroke-dasharray="14 14"/>
+    <text x="880" y="124" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="600" letter-spacing="3" fill="#12233F">AIR-GAPPED HOST</text>
+
+    <!-- Server -->
+    <rect x="900" y="176" width="190" height="238" rx="18" fill="#12233F"/>
+    <rect x="928" y="208" width="134" height="50" rx="8" fill="#F5EFE2"/>
+    <rect x="946" y="225" width="64" height="16" rx="4" fill="#12233F"/>
+    <circle cx="1038" cy="233" r="6" fill="#F06A1F"/>
+    <rect x="928" y="278" width="134" height="50" rx="8" fill="#F5EFE2"/>
+    <rect x="946" y="295" width="64" height="16" rx="4" fill="#12233F"/>
+    <circle cx="1038" cy="303" r="6" fill="#F06A1F"/>
+    <rect x="928" y="348" width="134" height="40" rx="8" fill="#F5EFE2" opacity="0.22"/>
+    <rect x="946" y="361" width="42" height="14" rx="4" fill="#F5EFE2"/>
+
+    <!-- Embedding vector bars -->
+    <g>
+      <rect x="1160" y="310" width="34" height="104" rx="8" fill="#12233F"/>
+      <rect x="1214" y="248" width="34" height="166" rx="8" fill="#F06A1F"/>
+      <rect x="1268" y="278" width="34" height="136" rx="8" fill="#12233F"/>
+      <rect x="1322" y="216" width="34" height="198" rx="8" fill="#F06A1F"/>
+      <rect x="1376" y="264" width="34" height="150" rx="8" fill="#12233F"/>
+      <path d="M 1140 414 H 1458" stroke="#12233F" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" role="img" aria-label="One container holding model weights, runtime and server, returning embeddings">
+  <title>One image, three layers</title>
+  <rect width="1600" height="520" fill="#FFFFFF"/>
+
+  <!-- Container cutaway -->
+  <g>
+    <rect x="150" y="56" width="1000" height="408" rx="34" fill="#FAF7F0" stroke="#12233F" stroke-width="4"/>
+    <rect x="150" y="56" width="1000" height="58" rx="34" fill="#12233F"/>
+    <rect x="150" y="86" width="1000" height="28" fill="#12233F"/>
+    <circle cx="196" cy="85" r="7" fill="#F5EFE2" opacity="0.7"/>
+    <rect x="1010" y="76" width="96" height="18" rx="9" fill="#F06A1F"/>
+
+    <!-- Weights layer -->
+    <g>
+      <rect x="206" y="150" width="888" height="84" rx="16" fill="#12233F"/>
+      <g fill="#F5EFE2">
+        <rect x="246" y="168" width="24" height="24" rx="5"/>
+        <rect x="278" y="168" width="24" height="24" rx="5"/>
+        <rect x="310" y="168" width="24" height="24" rx="5"/>
+        <rect x="246" y="198" width="24" height="24" rx="5" fill="#F06A1F"/>
+        <rect x="278" y="198" width="24" height="24" rx="5"/>
+        <rect x="310" y="198" width="24" height="24" rx="5"/>
+      </g>
+      <text x="380" y="202" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#F5EFE2">Weights</text>
+    </g>
+
+    <!-- Runtime layer -->
+    <g>
+      <rect x="206" y="252" width="888" height="84" rx="16" fill="#FFFFFF" stroke="#12233F" stroke-width="3"/>
+      <rect x="246" y="272" width="88" height="46" rx="10" fill="#F5EFE2" stroke="#12233F" stroke-width="3"/>
+      <path d="M 268 286 L 282 295 L 268 304 M 290 305 H 308" fill="none" stroke="#F06A1F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="380" y="304" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#12233F">Runtime</text>
+    </g>
+
+    <!-- Server layer -->
+    <g>
+      <rect x="206" y="354" width="888" height="84" rx="16" fill="#F06A1F"/>
+      <rect x="246" y="374" width="88" height="46" rx="10" fill="#12233F"/>
+      <rect x="264" y="386" width="52" height="7" rx="3.5" fill="#F5EFE2"/><rect x="264" y="399" width="34" height="7" rx="3.5" fill="#F5EFE2"/><circle cx="318" cy="402.5" r="4.5" fill="#F06A1F"/>
+      <text x="380" y="406" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#12233F">Server</text>
+    </g>
+  </g>
+
+  <!-- Output arrow -->
+  <g>
+    <path d="M 1200 330 H 1280" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 1262 312 L 1284 330 L 1262 348" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Embedding output bars -->
+  <g>
+    <rect x="1330" y="256" width="26" height="136" rx="8" fill="#12233F"/>
+    <rect x="1370" y="202" width="26" height="190" rx="8" fill="#F06A1F"/>
+    <rect x="1410" y="236" width="26" height="156" rx="8" fill="#12233F"/>
+    <rect x="1450" y="176" width="26" height="216" rx="8" fill="#F06A1F"/>
+    <path d="M 1310 410 H 1476" stroke="#12233F" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

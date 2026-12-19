@@ -1,10 +1,10 @@
-![rocket](images/pixel-rocket.png)
+![quick start steps](images/quickstart-steps.svg)
 
 Get your first `/v1/embeddings` response in five minutes.
 
 We'll use a **prebuilt CPU image** of `jina-embeddings-v5-text-nano`. No GPU needed, no Python, no bundle phase. Pure Docker.
 
-![quick-start](images/03-deploy.gif)
+![quick-start](images/terminal-deploy.svg)
 
 ## The five-minute path
 

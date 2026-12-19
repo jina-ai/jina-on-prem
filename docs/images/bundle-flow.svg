@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 460" role="img" aria-label="Weights and dependencies become one image, then run on an offline host">
+  <title>Bundle once, run offline</title>
+  <rect width="1600" height="460" fill="#FFFFFF"/>
+
+  <!-- Cloud download -->
+  <g>
+    <path d="M 196 218
+             C 146 218 116 182 126 144
+             C 135 112 164 96 196 102
+             C 208 54 256 26 304 38
+             C 344 48 374 78 382 114
+             C 424 108 464 136 468 176
+             C 472 202 450 224 418 224
+             Z"
+          fill="#F5EFE2" stroke="#12233F" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 300 80 V 154" fill="none" stroke="#F06A1F" stroke-width="10" stroke-linecap="round"/>
+    <path d="M 274 132 L 300 160 L 326 132" fill="none" stroke="#F06A1F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="250" y="236" width="100" height="14" rx="7" fill="#12233F"/>
+    <text x="300" y="404" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#12233F">Weights + deps</text>
+  </g>
+
+  <!-- Arrow 1 -->
+  <g>
+    <path d="M 516 176 H 646" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 628 158 L 650 176 L 628 194" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Image -->
+  <g>
+    <rect x="690" y="78" width="280" height="190" rx="20" fill="#12233F"/>
+    <rect x="716" y="104" width="228" height="138" rx="10" fill="none" stroke="#F5EFE2" stroke-width="3" opacity="0.35"/>
+    <path d="M 748 104 V 242 M 796 104 V 242 M 844 104 V 242 M 892 104 V 242" stroke="#F5EFE2" stroke-width="3" opacity="0.22"/>
+    <rect x="746" y="214" width="168" height="34" rx="6" fill="#F06A1F"/>
+    <rect x="760" y="224" width="140" height="14" rx="4" fill="#12233F"/>
+    <circle cx="760" cy="130" r="6" fill="#F5EFE2" opacity="0.8"/>
+    <text x="830" y="404" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#12233F">One image</text>
+  </g>
+
+  <!-- Arrow 2 -->
+  <g>
+    <path d="M 1004 176 H 1134" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 1116 158 L 1138 176 L 1116 194" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Offline server -->
+  <g>
+    <rect x="1182" y="62" width="180" height="232" rx="18" fill="#F5EFE2" stroke="#12233F" stroke-width="4"/>
+    <rect x="1208" y="96" width="128" height="48" rx="8" fill="#12233F"/>
+    <rect x="1226" y="112" width="60" height="16" rx="4" fill="#F5EFE2"/>
+    <circle cx="1310" cy="120" r="6" fill="#F06A1F"/>
+    <rect x="1208" y="164" width="128" height="48" rx="8" fill="#12233F"/>
+    <rect x="1226" y="180" width="60" height="16" rx="4" fill="#F5EFE2"/>
+    <circle cx="1310" cy="188" r="6" fill="#F06A1F"/>
+    <rect x="1208" y="232" width="128" height="44" rx="8" fill="#12233F"/>
+    <rect x="1226" y="247" width="38" height="14" rx="4" fill="#F5EFE2"/>
+    <text x="1272" y="404" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#12233F">Offline host</text>
+  </g>
+</svg>

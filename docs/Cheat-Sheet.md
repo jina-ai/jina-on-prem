@@ -33,17 +33,17 @@ curl http://localhost:8080/health
 
 | Model | Use case | Params | VRAM | Prebuilt |
 |---|---|---|---|---|
-| `jina-embeddings-v5-text-nano` | first demo, OpenAI replacement | 239M | ~2GB | yes |
-| `jina-embeddings-v5-text-small` | production multilingual | 677M | ~3GB | yes |
-| `jina-embeddings-v5.1-omni-nano` | multimodal RAG on a smaller GPU | 1.22B | ~5GB | yes |
 | `jina-embeddings-v5.1-omni-small` | multimodal RAG | 2.13B | ~8GB | yes |
-| `jina-embeddings-v5-omni-nano` | previous multimodal generation | 1.04B | ~5GB | yes |
-| `jina-embeddings-v5-omni-small` | previous multimodal generation | 1.74B | ~8GB | yes |
+| `jina-embeddings-v5.1-omni-nano` | multimodal RAG on a smaller GPU | 1.22B | ~5GB | yes |
+| `jina-decision-v1` | closed choice / yes-no / score decisions; GPU only, served on vLLM | 25.2B | ~24GB | yes (`:gpu` only) |
+| `jina-ocr-v1` | page image to Markdown (render PDF pages to images first); GPU only, served on vLLM | 3.4B | ~24GB | yes (`:gpu` only) |
 | `jina-reranker-v3.5` | top-K reranking, 131K context | 0.6B | ~3GB | yes |
+| `jina-embeddings-v5-omni-small` | previous multimodal generation | 1.74B | ~8GB | yes |
+| `jina-embeddings-v5-omni-nano` | previous multimodal generation | 1.04B | ~5GB | yes |
+| `jina-embeddings-v5-text-small` | production multilingual | 677M | ~3GB | yes |
+| `jina-embeddings-v5-text-nano` | first demo, OpenAI replacement | 239M | ~2GB | yes |
 | `jina-reranker-v3` | top-K reranking, lighter host RAM on `:cpu` | 597M | ~3GB | yes |
 | `jina-clip-v2` | image + text search | 865M | ~4GB | yes |
-| `jina-ocr-v1` | page image to Markdown (render PDF pages to images first); GPU only, served on vLLM | 3.4B | ~24GB | yes (`:gpu` only) |
-| `jina-decision-v1` | closed choice / yes-no / score decisions; GPU only, served on vLLM | 25.2B | ~24GB | yes (`:gpu` only) |
 | `jina-embeddings-v3` | in maintenance; new deployments should prefer `jina-embeddings-v5-text-small` ([Lifecycle](Product-And-Model-Lifecycle#current-lifecycle-status)) | 570M | ~3GB | yes |
 
 Full table: [Model Catalog](Model-Catalog).

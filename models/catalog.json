@@ -151,6 +151,158 @@
       }
     },
     {
+      "id": "jina-decision-v1",
+      "hf_repo": "jinaai/jina-decision-v1-nvfp4",
+      "revision": "61504911ac405c3767a2c797e71de1363280682c",
+      "type": "decision",
+      "family": "decision",
+      "runtime": "vllm_decision",
+      "parameters": "25.2B",
+      "context": 32768,
+      "modality": "text",
+      "license_category": "decision",
+      "language": "multilingual",
+      "license": "CC-BY-NC-4.0",
+      "release": "2026-12-15",
+      "vram_gb": 24,
+      "gpu_dtype": "bfloat16",
+      "description": "General decision model: a state and closed choice, yes/no or score questions in, a probability per option out. 25.2B-parameter MoE, 3.8B active, 32K served per question (256K native). Text only, GPU only, served on vLLM from the NVFP4 checkpoint.",
+      "tasks": [
+        "decision"
+      ],
+      "endpoints": [
+        "decision"
+      ],
+      "api_endpoint": "/v1/decisions",
+      "paper": "https://arxiv.org/abs/2612.23866",
+      "deps": {},
+      "vllm": {
+        "architectures": {
+          "Gemma4ForDecisionVllm": "decision_vllm:Gemma4ForDecisionVllm"
+        },
+        "engine": {
+          "max_model_len": 32768,
+          "max_num_seqs": 8,
+          "max_num_batched_tokens": 512,
+          "gpu_memory_utilization": 0.94,
+          "enforce_eager": true,
+          "max_logprobs": 0
+        }
+      },
+      "prebuilt": true,
+      "prebuilt_versions": {
+        "gpu": ""
+      }
+    },
+    {
+      "id": "jina-ocr-v1",
+      "hf_repo": "jinaai/jina-ocr-v1",
+      "revision": "904f815deed0fbeab02d82d4648b70106272ffe3",
+      "type": "ocr",
+      "family": "ocr",
+      "runtime": "vllm_chat",
+      "parameters": "3.4B",
+      "context": 32768,
+      "modality": "multimodal",
+      "license_category": "reader",
+      "language": "multilingual",
+      "license": "CC-BY-NC-4.0",
+      "release": "2026-09-14",
+      "vram_gb": 24,
+      "gpu_dtype": "bfloat16",
+      "description": "Document OCR: one page image in, Markdown out (tables as HTML, formulas as LaTeX). 3.4B-parameter MoE, ~570M active, 32K context. GPU only, served on vLLM.",
+      "tasks": [
+        "ocr"
+      ],
+      "endpoints": [
+        "ocr"
+      ],
+      "api_endpoint": "/v1/chat/completions",
+      "paper": "https://arxiv.org/abs/2609.03181",
+      "deps": {},
+      "max_media_bytes": 41943040,
+      "max_image_pixels": 160000000,
+      "vllm": {
+        "architectures": {
+          "DeepseekOCRForCausalLMOCR": "deepseek_ocr_mtp:DeepseekOCRForCausalLMOCR"
+        },
+        "engine": {
+          "max_model_len": 32768,
+          "attention_backend": "FLASHINFER",
+          "enable_prefix_caching": false,
+          "gpu_memory_utilization": 0.85,
+          "limit_mm_per_prompt": {
+            "image": 1
+          },
+          "mm_processor_cache_gb": 0,
+          "hf_overrides": {
+            "architectures": [
+              "DeepseekOCRForCausalLMOCR"
+            ]
+          },
+          "compilation_config": {
+            "cudagraph_mode": "FULL_AND_PIECEWISE"
+          },
+          "override_generation_config": {
+            "temperature": 0.0,
+            "repetition_penalty": 1.05,
+            "max_new_tokens": 8192
+          }
+        },
+        "serving": {
+          "repetition_detection": {
+            "max_pattern_size": 35,
+            "min_pattern_size": 35,
+            "min_count": 10
+          },
+          "force_include_usage": true,
+          "enable_prompt_tokens_details": true
+        }
+      },
+      "prebuilt": true,
+      "prebuilt_versions": {
+        "gpu": ""
+      }
+    },
+    {
+      "id": "jina-reranker-v3.5",
+      "hf_repo": "jinaai/jina-reranker-v3.5",
+      "revision": "e8a93f33f0b22108f8c2364f8484ce3422552fbc",
+      "type": "reranker",
+      "family": "reranker",
+      "runtime": "jina_ranking",
+      "parameters": "0.6B",
+      "context": 131072,
+      "modality": "text",
+      "license_category": "reranker",
+      "language": "multilingual",
+      "license": "CC-BY-NC-4.0",
+      "release": "2026-07-27",
+      "vram_gb": 3,
+      "description": "Multilingual listwise reranker (Qwen3-0.6B, hybrid sliding-window attention), 0.6B params, 131K context",
+      "tasks": [
+        "reranking"
+      ],
+      "endpoints": [
+        "rank"
+      ],
+      "api_endpoint": "/v1/rerank",
+      "deps": {
+        "transformers": "==4.57.1",
+        "torch": "==2.8.0",
+        "accelerate": "==1.2.1",
+        "huggingface_hub": ">=0.34.0",
+        "numpy": "==1.26.4",
+        "flash-attn": null,
+        "torchvision": "==0.23.0"
+      },
+      "prebuilt": true,
+      "prebuilt_versions": {
+        "cpu": "",
+        "gpu": ""
+      }
+    },
+    {
       "id": "jina-embeddings-v5-omni-small",
       "hf_repo": "jinaai/jina-embeddings-v5-omni-small",
       "revision": "05f4151c87083f204159bfa15e53fdb0320ffef1",
@@ -474,158 +626,6 @@
         "torchvision": "==0.23.0"
       },
       "prebuilt": false,
-      "prebuilt_versions": {
-        "cpu": "",
-        "gpu": ""
-      }
-    },
-    {
-      "id": "jina-ocr-v1",
-      "hf_repo": "jinaai/jina-ocr-v1",
-      "revision": "904f815deed0fbeab02d82d4648b70106272ffe3",
-      "type": "ocr",
-      "family": "ocr",
-      "runtime": "vllm_chat",
-      "parameters": "3.4B",
-      "context": 32768,
-      "modality": "multimodal",
-      "license_category": "reader",
-      "language": "multilingual",
-      "license": "CC-BY-NC-4.0",
-      "release": "2026-09-14",
-      "vram_gb": 24,
-      "gpu_dtype": "bfloat16",
-      "description": "Document OCR: one page image in, Markdown out (tables as HTML, formulas as LaTeX). 3.4B-parameter MoE, ~570M active, 32K context. GPU only, served on vLLM.",
-      "tasks": [
-        "ocr"
-      ],
-      "endpoints": [
-        "ocr"
-      ],
-      "api_endpoint": "/v1/chat/completions",
-      "paper": "https://arxiv.org/abs/2609.03181",
-      "deps": {},
-      "max_media_bytes": 41943040,
-      "max_image_pixels": 160000000,
-      "vllm": {
-        "architectures": {
-          "DeepseekOCRForCausalLMOCR": "deepseek_ocr_mtp:DeepseekOCRForCausalLMOCR"
-        },
-        "engine": {
-          "max_model_len": 32768,
-          "attention_backend": "FLASHINFER",
-          "enable_prefix_caching": false,
-          "gpu_memory_utilization": 0.85,
-          "limit_mm_per_prompt": {
-            "image": 1
-          },
-          "mm_processor_cache_gb": 0,
-          "hf_overrides": {
-            "architectures": [
-              "DeepseekOCRForCausalLMOCR"
-            ]
-          },
-          "compilation_config": {
-            "cudagraph_mode": "FULL_AND_PIECEWISE"
-          },
-          "override_generation_config": {
-            "temperature": 0.0,
-            "repetition_penalty": 1.05,
-            "max_new_tokens": 8192
-          }
-        },
-        "serving": {
-          "repetition_detection": {
-            "max_pattern_size": 35,
-            "min_pattern_size": 35,
-            "min_count": 10
-          },
-          "force_include_usage": true,
-          "enable_prompt_tokens_details": true
-        }
-      },
-      "prebuilt": true,
-      "prebuilt_versions": {
-        "gpu": ""
-      }
-    },
-    {
-      "id": "jina-decision-v1",
-      "hf_repo": "jinaai/jina-decision-v1-nvfp4",
-      "revision": "61504911ac405c3767a2c797e71de1363280682c",
-      "type": "decision",
-      "family": "decision",
-      "runtime": "vllm_decision",
-      "parameters": "25.2B",
-      "context": 32768,
-      "modality": "text",
-      "license_category": "decision",
-      "language": "multilingual",
-      "license": "CC-BY-NC-4.0",
-      "release": "2026-12-15",
-      "vram_gb": 24,
-      "gpu_dtype": "bfloat16",
-      "description": "General decision model: a state and closed choice, yes/no or score questions in, a probability per option out. 25.2B-parameter MoE, 3.8B active, 32K served per question (256K native). Text only, GPU only, served on vLLM from the NVFP4 checkpoint.",
-      "tasks": [
-        "decision"
-      ],
-      "endpoints": [
-        "decision"
-      ],
-      "api_endpoint": "/v1/decisions",
-      "paper": "https://arxiv.org/abs/2612.23866",
-      "deps": {},
-      "vllm": {
-        "architectures": {
-          "Gemma4ForDecisionVllm": "decision_vllm:Gemma4ForDecisionVllm"
-        },
-        "engine": {
-          "max_model_len": 32768,
-          "max_num_seqs": 8,
-          "max_num_batched_tokens": 512,
-          "gpu_memory_utilization": 0.94,
-          "enforce_eager": true,
-          "max_logprobs": 0
-        }
-      },
-      "prebuilt": true,
-      "prebuilt_versions": {
-        "gpu": ""
-      }
-    },
-    {
-      "id": "jina-reranker-v3.5",
-      "hf_repo": "jinaai/jina-reranker-v3.5",
-      "revision": "e8a93f33f0b22108f8c2364f8484ce3422552fbc",
-      "type": "reranker",
-      "family": "reranker",
-      "runtime": "jina_ranking",
-      "parameters": "0.6B",
-      "context": 131072,
-      "modality": "text",
-      "license_category": "reranker",
-      "language": "multilingual",
-      "license": "CC-BY-NC-4.0",
-      "release": "2026-07-27",
-      "vram_gb": 3,
-      "description": "Multilingual listwise reranker (Qwen3-0.6B, hybrid sliding-window attention), 0.6B params, 131K context",
-      "tasks": [
-        "reranking"
-      ],
-      "endpoints": [
-        "rank"
-      ],
-      "api_endpoint": "/v1/rerank",
-      "deps": {
-        "transformers": "==4.57.1",
-        "torch": "==2.8.0",
-        "accelerate": "==1.2.1",
-        "huggingface_hub": ">=0.34.0",
-        "numpy": "==1.26.4",
-        "flash-attn": null,
-        "torchvision": "==0.23.0"
-      },
-      "prebuilt": true,
       "prebuilt_versions": {
         "cpu": "",
         "gpu": ""

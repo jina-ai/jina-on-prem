@@ -1,4 +1,4 @@
-![perimeter](images/pixel-airgap-perimeter.png)
+![perimeter](images/airgap-perimeter.svg)
 
 jina-on-prem runs Jina's embedding, reranking, reader, document OCR and decision models on your own infrastructure, as a Docker image with the weights baked in. The only thing it ever reaches for is a media URL you put in a request, so it works whether your host has restricted egress, no egress, or a full air gap.
 

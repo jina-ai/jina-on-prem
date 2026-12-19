@@ -1,6 +1,6 @@
 **Run Jina AI's embedding, reranker, reader, document OCR and decision models on your own infrastructure, with no outbound network calls.**
 
-![bundle flow](images/pixel-bundle-flow.png)
+![bundle flow](images/bundle-flow.svg)
 
 For first-time deployments, start with **[Why On-Prem](Why-On-Prem)**, then **[Quick Start](Quick-Start)**. For developers integrating the API into an application, start with **[API Reference](API-Reference)**.
 
@@ -25,7 +25,7 @@ For first-time deployments, start with **[Why On-Prem](Why-On-Prem)**, then **[Q
 
 That's the whole product. The connected machine has internet to fetch model weights and dependencies. Everything is baked into a single Docker image and exported as a `.tar.gz`. The offline machine only needs Docker.
 
-![demo](images/03-deploy.gif)
+![demo](images/terminal-deploy.svg)
 
 ## What's supported
 

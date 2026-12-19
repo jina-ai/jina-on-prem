@@ -29,19 +29,19 @@ The latency and throughput rows are rough estimates that vary with model, input 
 
 | Model | Min VRAM | Recommended GPU | Notes |
 |---|---|---|---|
-| jina-embeddings-v5-text-nano | 2 GB | T4 / L4 | CPU also fine |
-| jina-embeddings-v5-text-small | 3 GB | L4 / A10G | T4 OK with smaller batches |
 | jina-embeddings-v5.1-omni-small | 8 GB | L4 / A10G / A100 | multimodal |
 | jina-embeddings-v5.1-omni-nano | 5 GB | T4 / L4 | multimodal |
-| jina-embeddings-v5-omni-small | 8 GB | L4 / A10G / A100 | multimodal |
-| jina-embeddings-v4 | 10 GB | A10G / A100 | multimodal, 32K |
-| jina-reranker-v3.5 | 3 GB | L4 | 131K context |
-| jina-reranker-v3 | 3 GB | L4 | 131K context |
-| jina-clip-v2 | 4 GB | L4 | text + image |
-| jina-code-embeddings-1.5b | 4 GB | L4 | |
-| ReaderLM-v2 | 4 GB | L4 | 512K context, plan for bigger batches |
-| jina-ocr-v1 | 24 GB | L4 (minimum); A100 / H100 / RTX PRO 6000 for volume | GPU only; see [Document OCR](#document-ocr-jina-ocr-v1) |
 | jina-decision-v1 | 24 GB | L4 (minimum); larger cards for concurrency | GPU only; see [Decision model](#decision-model-jina-decision-v1) |
+| jina-ocr-v1 | 24 GB | L4 (minimum); A100 / H100 / RTX PRO 6000 for volume | GPU only; see [Document OCR](#document-ocr-jina-ocr-v1) |
+| jina-reranker-v3.5 | 3 GB | L4 | 131K context |
+| jina-embeddings-v5-omni-small | 8 GB | L4 / A10G / A100 | multimodal |
+| jina-embeddings-v5-text-small | 3 GB | L4 / A10G | T4 OK with smaller batches |
+| jina-embeddings-v5-text-nano | 2 GB | T4 / L4 | CPU also fine |
+| jina-reranker-v3 | 3 GB | L4 | 131K context |
+| jina-code-embeddings-1.5b | 4 GB | L4 | |
+| jina-embeddings-v4 | 10 GB | A10G / A100 | multimodal, 32K |
+| ReaderLM-v2 | 4 GB | L4 | 512K context, plan for bigger batches |
+| jina-clip-v2 | 4 GB | L4 | text + image |
 
 Min VRAM is what the model itself needs; any GPU with at least that much runs it. Recommended GPU is a common, cost-effective card, not a minimum. Full per-model VRAM in the [Model Catalog](Model-Catalog).
 

@@ -1,6 +1,6 @@
 How the pieces fit together, for engineers integrating or debugging jina-on-prem.
 
-![mascot](images/pixel-mascot-shield.png)
+![container layers](images/architecture-layers.svg)
 
 ## The two-phase model
 

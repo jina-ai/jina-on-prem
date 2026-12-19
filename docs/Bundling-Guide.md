@@ -36,7 +36,7 @@ Output: a single self-contained `.tar.gz`. Bundle once, transfer, run forever of
 | Network | bundle phase pulls weights from Hugging Face |
 | For GPU bundles | no GPU needed at build time; CUDA comes from the PyTorch wheels |
 
-![bundle](images/02-bundle.gif)
+![bundle](images/cli-bundle.svg)
 
 ## Bundle on your own machine
 
@@ -63,7 +63,7 @@ sg docker -c 'python3 jina-on-prem.py bundle --model jina-embeddings-v5-text-nan
 
 ## CLI commands
 
-![list](images/01-list.gif)
+![list](images/cli-list.svg)
 
 ```bash
 python3 jina-on-prem.py list                              # all models
