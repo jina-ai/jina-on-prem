@@ -1,4 +1,4 @@
-A deployed jina-on-prem server exposes five API schemas on the same port. Pick whichever your client already speaks - they all hit the same model.
+A deployed jina-on-prem server exposes five provider API schemas on the same port, plus the Jina decision contract. Pick whichever your client already speaks - they all hit the same model.
 
 ```
    client                        endpoint
@@ -10,6 +10,7 @@ A deployed jina-on-prem server exposes five API schemas on the same port. Pick w
    Google AI SDK          ──►  POST /v1/models/X:embedContent│         │
    reranker client        ──►  POST /v1/rerank, /v2/rerank   │         ▼
    reader / VLM / OCR     ──►  POST /v1/chat/completions     │   model.encode()
+   decision               ──►  POST /v1/decisions            │
    ES inference           ──►  service: openai | cohere      ┘
                                                                        │
    GET /health  (status, schemas, multimodal flag)                     ▼
@@ -27,11 +28,12 @@ A deployed jina-on-prem server exposes five API schemas on the same port. Pick w
 | Voyage AI | `POST /v1/embeddings` (with `input_type` / `output_dimension`), `POST /v1/multimodalembeddings` | Voyage SDK |
 | Cohere | `POST /v2/embed`, `POST /v2/rerank` | Cohere SDK |
 | Google Gemini | `POST /v1/models/{model}:embedContent`, `:batchEmbedContents` | Google AI SDK |
+| Decision | `POST /v1/decisions`, `POST /v1/systemone` | the hosted Jina API `/v1/decisions`, System One alias |
 | Utility | `GET /health` | health checks |
 
 The Cohere schema is served on its v2 paths, which is what a current Cohere SDK calls.
 
-The reader, VLM and OCR models serve `POST /v1/chat/completions` instead of an embedding endpoint - they generate text. Each model's `api_endpoint` field in the catalog says which endpoint it answers on, and so does `GET /health`.
+The reader, VLM and OCR models serve `POST /v1/chat/completions` instead of an embedding endpoint - they generate text. The decision model serves `POST /v1/decisions`; its alias `POST /v1/systemone` answers the same request. Each model's `api_endpoint` field in the catalog says which endpoint it answers on, and so does `GET /health`.
 
 ### Document OCR (`jina-ocr-v1`)
 
@@ -47,7 +49,55 @@ curl http://localhost:8080/v1/chat/completions -H 'Content-Type: application/jso
 }'
 ```
 
-This model is served on vLLM, and its chat route is vLLM's own OpenAI-compatible handler, so the request fields, `stream: true`, `finish_reason` and error bodies are vLLM's. Two images in one request, or a `max_tokens` above what the model generates, are refused with a 400 that names the problem. A PDF is not read directly: render each page to an image first. Deployment notes (GPU only, `--shm-size`, cold start): [README, Generative models on vLLM](https://github.com/jina-ai/jina-on-prem#generative-models-on-vllm).
+This model is served on vLLM, and its chat route is vLLM's own OpenAI-compatible handler, so the request fields, `stream: true`, `finish_reason` and error bodies are vLLM's. Two images in one request, or a `max_tokens` above what the model generates, are refused with a 400 that names the problem. A PDF is not read directly: render each page to an image first. Deployment notes (GPU only, `--shm-size`, cold start): [README, Models served on vLLM](https://github.com/jina-ai/jina-on-prem#models-served-on-vllm).
+
+### Decision models (`jina-decision-v1`)
+
+One `state` and 1 to 128 closed `questions` keyed by id. Each question is a `choice` over 2 to 255 options, a `noul` (yes/no), or a `score` over 2 to 10 ordered levels. The answer carries a probability per option and no generated text. `POST /v1/systemone` is an alias of `POST /v1/decisions`.
+
+```bash
+curl http://localhost:8080/v1/decisions -H 'Content-Type: application/json' -d '{
+  "model": "jina-decision-v1",
+  "state": "Build failed after the API key rotation. Customers cannot publish.",
+  "questions": {
+    "team": {
+      "type": "choice",
+      "instructions": "Which team should take this?",
+      "criteria": {"billing": "Charges and refunds", "support": "Technical failures", "sales": "Questions about buying"}
+    },
+    "blocked": {"type": "noul", "instructions": "Is the customer blocked right now?"},
+    "severity": {"type": "score", "instructions": "How severe is the customer impact?",
+                 "criteria": ["none", "low", "moderate", "high", "critical"]}
+  }
+}'
+```
+
+Response:
+
+```json
+{
+  "model": "jina-decision-v1",
+  "usage": {"input_tokens": 312, "output_tokens": 3, "total_tokens": 315},
+  "answers": {
+    "team": {"type": "choice", "choice": "support", "confidence": 0.94,
+             "probabilities": {"billing": 0.02, "support": 0.95, "sales": 0.03}},
+    "blocked": {"type": "noul", "noul": 0.97},
+    "severity": {"type": "score", "score": 3.09, "confidence": 0.71,
+                 "legend": {"0": "none", "1": "low", "2": "moderate", "3": "high", "4": "critical"},
+                 "probabilities": {"0": 0.01, "1": 0.04, "2": 0.08, "3": 0.72, "4": 0.15}}
+  }
+}
+```
+
+Question fields:
+
+| Type | `criteria` | Answer |
+|---|---|---|
+| `choice` | `{option: description or null}`, 2 to 255 options | `choice`, `probabilities` keyed by option, `confidence` |
+| `noul` | optional `{"true": description, "false": description}` | `noul`, the probability of true/yes |
+| `score` | list of 2 to 10 level descriptions, lowest first | fractional expected level in `score`, `probabilities` and `legend` keyed `"0"`..`"n-1"`, `confidence` |
+
+`state` can be a string, object or array; non-strings are serialised as compact JSON. Each question's rendered prompt (state plus question) is limited to 32K tokens; the model's native context is 256K, and the image uses the hosted API's per-question 32K cap to fit a 24 GB card. `confidence` is not the probability that the answer is correct. Probabilities are not bit-deterministic: repeated calls and option reordering move them slightly. The model is an experimental, text-only, GPU-only NVFP4 checkpoint served on vLLM; deployment notes: [README, Models served on vLLM](https://github.com/jina-ai/jina-on-prem#models-served-on-vllm).
 
 ## Health
 
@@ -203,9 +253,9 @@ curl -s http://localhost:8080/v1/embeddings \
 
 Text-only models return HTTP 400 with a helpful list of multimodal-capable model IDs if you send multimodal input.
 
-### PDF (v5-omni)
+### PDF (v5-omni / v5.1-omni)
 
-The v5-omni models embed a PDF as one vector per page: each page is rendered to an image, and `data[i].index` is the page number, starting at 0. Send it as a `pdf_base64` part, or in any field that takes an image (a PDF is recognised by its bytes).
+The v5-omni and v5.1-omni models embed a PDF as one vector per page: each page is rendered to an image, and `data[i].index` is the page number, starting at 0. Send it as a `pdf_base64` part, or in any field that takes an image (a PDF is recognised by its bytes).
 
 ```bash
 curl -s http://localhost:8080/v1/embeddings \
@@ -222,7 +272,7 @@ A PDF must be the only input in the request. Next to other inputs, or in a `cont
 
 | Model family | Supported tasks |
 |---|---|
-| v5-text / v5-omni | `retrieval.query`, `retrieval.passage`, `text-matching` (default), `classification`, `clustering` |
+| v5-text / v5-omni / v5.1-omni | `retrieval.query`, `retrieval.passage`, `text-matching` (default), `classification`, `clustering` |
 | v4 | `retrieval.query`, `retrieval.passage`, `text-matching` (default), `code.query`, `code.passage` |
 | code-embeddings | `nl2code.query` (default), `nl2code.passage`, and `.query` / `.passage` forms of `qa`, `code2code`, `code2nl`, `code2completion` |
 | v3 | `retrieval.query`, `retrieval.passage`, `text-matching`, `classification`, `separation` |

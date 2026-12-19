@@ -23,6 +23,7 @@ os.environ["HF_HOME"] = "/model_cache"
 
 token = os.environ.get("HF_TOKEN") or None
 model_id = os.environ.get("MODEL_ID", "")
+catalog_id = os.environ.get("MODEL_CATALOG_ID", "").strip() or model_id
 revision = os.environ.get("MODEL_REVISION", "").strip() or None
 if not model_id:
     print("ERROR: MODEL_ID env var not set", file=sys.stderr)
@@ -32,8 +33,12 @@ from huggingface_hub import hf_hub_download, snapshot_download
 
 INDEX = "model.safetensors.index.json"
 METADATA = [
+    ".gitattributes",
+    "README.md",
     "config.json",
+    "decision_config.json",
     "generation_config.json",
+    "hf_quant_config.json",
     "preprocessor_config.json",
     "processor_config.json",
     "chat_template.jinja",
@@ -82,4 +87,4 @@ size = sum(path.stat().st_size for path in snapshot.rglob("*") if path.is_file()
 print(f"Baked {len(shards)} shard(s), {size / 2**30:.2f} GiB, into {snapshot}")
 
 with open("/model_cache/MODEL_ID", "w") as f:
-    f.write(model_id)
+    f.write(catalog_id)

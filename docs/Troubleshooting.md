@@ -105,7 +105,7 @@ nvidia-smi   # the CUDA Version line is the newest CUDA this driver supports
 
 If it is lower than the image's label, either update the driver or use the CPU image (`:cpu` tag), which has no CUDA dependency.
 
-`jina-ocr-v1` is the exception: it is built on vLLM's image, whose CUDA is newer (read it from the same label), and it has no `:cpu` image to fall back to, so on an older driver, update the driver.
+`jina-ocr-v1` and `jina-decision-v1` are the exceptions: they are built on vLLM's image, whose CUDA is newer (read it from the same label), and they have no `:cpu` image to fall back to, so on an older driver, update the driver.
 
 ## Out of memory on GPU
 
@@ -115,9 +115,9 @@ If it is lower than the image's label, either update the driver or use the CPU i
 
 **Fix**: check VRAM with `nvidia-smi`. The [Model Catalog](Model-Catalog) lists per-model VRAM. If you have 24 GB and the model says ~8 GB, you should fit two replicas but not four. Reduce batch size at the client (smaller `input` arrays) or pick a smaller model. See [Sizing & Hardware](Sizing-And-Hardware).
 
-## OCR model (`jina-ocr-v1`) slow to start, or out of GPU memory
+## vLLM-served model (`jina-ocr-v1`, `jina-decision-v1`) slow to start, or out of GPU memory
 
-`jina-ocr-v1` is served on an in-process vLLM engine, which starts and uses the GPU differently from the other images. Its requirements are in [Sizing & Hardware -> Document OCR](Sizing-And-Hardware#document-ocr-jina-ocr-v1).
+`jina-ocr-v1` and `jina-decision-v1` are served on an in-process vLLM engine, which starts and uses the GPU differently from the other images. Their requirements are in [Sizing & Hardware -> Document OCR](Sizing-And-Hardware#document-ocr-jina-ocr-v1) and [Sizing & Hardware -> Decision model](Sizing-And-Hardware#decision-model-jina-decision-v1).
 
 **Not ready for minutes after start.** Expected: the engine compiles and captures CUDA graphs before `/health` reports ready. The image's healthcheck allows for it; give Kubernetes probes or any other orchestrator check the same start period, or they kill the container before it is ready.
 

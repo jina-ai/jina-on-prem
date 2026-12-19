@@ -96,6 +96,46 @@ elif endpoint == "/v1/rerank":
                               "top_n": 2, "return_documents": False})
     if any("document" in r for r in omitted.get("results", [])):
         failures.append("return_documents=false still returned a document key")
+elif endpoint == "/v1/decisions":
+    body = post(endpoint, {
+        "state": "Build failed after the API key rotation. Customers cannot publish.",
+        "questions": {
+            "team": {
+                "type": "choice",
+                "instructions": "Which team should take this?",
+                "criteria": {"billing": "Charges and refunds",
+                              "support": "Technical failures",
+                              "sales": "Questions about buying"},
+            },
+            "blocked": {"type": "noul", "instructions": "Is the customer blocked right now?"},
+            "severity": {
+                "type": "score",
+                "instructions": "How severe is the customer impact?",
+                "criteria": ["none", "low", "moderate", "high", "critical"],
+            },
+        },
+    })
+    for key in ("model", "usage", "answers"):
+        if key not in body:
+            failures.append(f"decision response missing {key}")
+    if body.get("usage", {}).get("input_tokens", 0) <= 0:
+        failures.append("usage.input_tokens missing or zero")
+    answers = body.get("answers", {})
+    if set(answers) != {"team", "blocked", "severity"}:
+        failures.append(f"answers keys {sorted(answers)}")
+    team = answers.get("team", {})
+    if team.get("type") != "choice" or team.get("choice") not in ("billing", "support", "sales"):
+        failures.append(f"choice answer malformed: {team}")
+    if abs(sum(team.get("probabilities", {}).values()) - 1.0) > 1e-3:
+        failures.append(f"choice probabilities do not sum to 1: {team.get('probabilities')}")
+    blocked = answers.get("blocked", {})
+    if blocked.get("type") != "noul" or not 0.0 <= blocked.get("noul", -1) <= 1.0:
+        failures.append(f"noul answer malformed: {blocked}")
+    severity = answers.get("severity", {})
+    if severity.get("type") != "score" or not 0.0 <= severity.get("score", -1) <= 4.0:
+        failures.append(f"score answer malformed: {severity}")
+    if set(severity.get("probabilities", {})) != {"0", "1", "2", "3", "4"}:
+        failures.append(f"score probabilities keys: {severity.get('probabilities')}")
 elif endpoint == "/v1/chat/completions":
     content = "Summarise in one sentence why batching matters for LLM inference."
     if health.get("multimodal"):
@@ -151,7 +191,7 @@ test_image() {
     echo "--- $IMAGE ---" | tee -a "$LOGFILE"
 
     docker rm -f "$NAME" >/dev/null 2>&1
-    if ! docker run --rm -d --name "$NAME" --network none \
+    if ! docker run --rm -d --name "$NAME" --network none --shm-size=2g \
             -e JINA_LICENSE_MODE=off "${GPU_ARGS[@]}" "$IMAGE" >/dev/null; then
         echo "  FAIL: container would not start" | tee -a "$LOGFILE"
         FAILED=$((FAILED + 1))

@@ -131,7 +131,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
 )
-if engine.SPEC.runtime.startswith("vllm_"):
+if engine.SPEC.runtime == "vllm_chat":
     # vLLM's own chat route, mounted ahead of this server's so it is the one
     # that matches; the handler is filled in from startup once the engine is
     # warm. Its exception handlers are app-wide, which is fine for a process

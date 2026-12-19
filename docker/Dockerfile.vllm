@@ -2,7 +2,8 @@
 # Phase 1, bundle: bakes model weights into the image.
 # Phase 2, deploy: runs fully offline, zero external network calls.
 #
-# The image line for a catalog model whose `runtime` is `vllm_chat`. It is
+# The image line for a catalog model whose `runtime` is `vllm_chat` or
+# `vllm_decision`. It is
 # built on vLLM's own release image rather than the Wolfi base the other
 # images share, because the engine pins its own torch, CUDA and attention
 # kernels, and its MoE kernels are compiled by Triton at runtime, which needs
@@ -18,16 +19,20 @@
 # the label below.
 
 ARG MODEL_ID=jinaai/jina-ocr-v1
+# Catalog id the server resolves the model by; differs from the repo id when
+# the catalog entry serves a quantized checkpoint (jina-decision-v1).
+ARG MODEL_CATALOG_ID=""
 ARG MODEL_REVISION=""
 ARG HF_TOKEN=""
 ARG DTYPE=bfloat16
 
-FROM vllm/vllm-openai:v0.24.0-cu129@sha256:6b005c78cd17a1f0215f31e95d183833f4dfd6167c4473241b80d1c8843b91e8
+FROM vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
 
 # ---------------------------------------------------------------------------
 # Weights, into the HF cache the server reads offline
 # ---------------------------------------------------------------------------
 ARG MODEL_ID
+ARG MODEL_CATALOG_ID
 ARG MODEL_REVISION
 ARG HF_TOKEN
 
@@ -36,7 +41,7 @@ ENV HF_HOME=/model_cache
 # The chown happens in the same layer as the download: a later `chown -R`
 # rewrites every weight file into a second layer the size of the model.
 COPY docker/download_vllm_model.py /tmp/download_vllm_model.py
-RUN HF_TOKEN="${HF_TOKEN}" MODEL_ID="${MODEL_ID}" MODEL_REVISION="${MODEL_REVISION}" \
+RUN HF_TOKEN="${HF_TOKEN}" MODEL_ID="${MODEL_ID}" MODEL_CATALOG_ID="${MODEL_CATALOG_ID}" MODEL_REVISION="${MODEL_REVISION}" \
     python3 /tmp/download_vllm_model.py && rm /tmp/download_vllm_model.py && \
     chown -R 65532:65532 /model_cache
 
@@ -114,7 +119,7 @@ LABEL org.opencontainers.image.licenses=Apache-2.0
 LABEL com.nvidia.volumes.needed="nvidia_driver"
 # The CUDA line vLLM's base image was built against; the driver on the
 # customer's host has to support it.
-LABEL ai.jina.cuda.version="12.9"
+LABEL ai.jina.cuda.version="13.2"
 
 EXPOSE 8080
 

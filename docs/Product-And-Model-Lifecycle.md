@@ -125,11 +125,12 @@ Generation-level status. Individual model IDs and per-model licenses are in the 
 | Capability | GA (recommended) | Legacy / Maintenance | Notes |
 |---|---|---|---|
 | Text embedding | `jina-embeddings-v5-text-small` / `-nano` (GA 2026-02-18) | `jina-embeddings-v3` (Maintenance) | v2 base models (Apache-2.0) remain available for license-free evaluation |
-| Multimodal embedding | `jina-embeddings-v5-omni-small` / `-nano` (GA 2026-05-07) | `jina-embeddings-v4` (Legacy; Qwen Research License), `jina-clip-v2` | omni supersedes v4 multimodal |
+| Multimodal embedding | `jina-embeddings-v5.1-omni-small` / `-nano` (GA 2026-12-18) | `jina-embeddings-v5-omni-small` / `-nano`, `jina-embeddings-v4` (Legacy; Qwen Research License), `jina-clip-v2` | v5.1 supersedes v5-omni; v4 and clip-v2 legacy |
 | Code embedding | `jina-code-embeddings-1.5b` / `0.5b` (GA 2025-09-01) | - | |
 | Reranker | `jina-reranker-v3.5` (GA 2026-07-27) | `jina-reranker-v3` (GA 2025-10-01), `jina-reranker-m0` (multimodal), `jina-reranker-v2-base-multilingual` | |
 | Reader / HTML-to-Markdown | `ReaderLM-v2` (GA 2025-01-16) | `reader-lm-1.5b` / `-0.5b` | |
 | Document OCR | `jina-ocr-v1` (GA 2026-09-14) | - | GPU only; served on vLLM |
+| Decision | `jina-decision-v1` (released 2026-12-15) | - | Experimental: no support commitments; GPU only; served on vLLM |
 | Vision-language | `jina-vlm` (GA 2025-12-04) | - | |
 
 > Dates are model GA (initial public release) dates from the official model catalog. This table is generation-level planning guidance; it is not a commitment to retire any model on a specific date, because jina-on-prem models are not retired.

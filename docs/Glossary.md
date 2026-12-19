@@ -16,9 +16,11 @@ Short definitions for terms used across the wiki.
 
 **CrossEncoder**: a model that takes a (query, document) pair and outputs a relevance score. The architecture pattern behind rerankers.
 
-**CUDA**: NVIDIA's GPU programming platform. Used by the GPU images, which fall back to CPU on a host without one, except a vLLM-served model such as `jina-ocr-v1`, which needs a GPU. The CUDA version an image carries, and so the driver it needs, is in its `ai.jina.cuda.version` label; see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch).
+**CUDA**: NVIDIA's GPU programming platform. Used by the GPU images, which fall back to CPU on a host without one, except vLLM-served models such as `jina-ocr-v1` and `jina-decision-v1`, which need a GPU. The CUDA version an image carries, and so the driver it needs, is in its `ai.jina.cuda.version` label; see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch).
 
 ## D
+
+**Decision**: a model that answers closed questions (`choice`, `noul` yes/no, `score`) about a state with a probability per option and no generated text. jina-on-prem has `jina-decision-v1`, served on `/v1/decisions`.
 
 **Deploy**: Phase 2. `docker load` + `docker run` on the offline machine. No network needed.
 
@@ -58,13 +60,13 @@ Short definitions for terms used across the wiki.
 
 **Matryoshka**: embeddings designed so any prefix is also a valid embedding. Pass `dimensions: 128` to a 1024-dim model to get a smaller vector with no quality cliff. Named after Russian nesting dolls.
 
-**Multimodal**: handles multiple input types (text + image + audio + video). v5-omni, v4, clip-v2, vlm are multimodal, and so is ocr-v1, which takes a page image. Other models are text-only.
+**Multimodal**: handles multiple input types (text + image + audio + video). v5.1-omni, v5-omni, v4, clip-v2, vlm are multimodal, and so is ocr-v1, which takes a page image. Other models are text-only.
 
 ## O
 
 **OCR**: optical character recognition, reading the text of a scanned or photographed page. jina-on-prem has `jina-ocr-v1`, which turns one page image into Markdown (tables as HTML, formulas as LaTeX). It is served on vLLM and is GPU only.
 
-**Omni**: Jina's prefix for multimodal v5 models (`v5-omni-nano`, `v5-omni-small`). Accept any combination of text, image, audio, video.
+**Omni**: Jina's prefix for multimodal v5 and v5.1 models (`v5-omni-*`, `v5.1-omni-*`). Accept any combination of text, image, audio, video.
 
 **OpenAI-compatible**: accepts requests in OpenAI's `/v1/embeddings` shape. Drop-in for any client using `openai.OpenAI(base_url=...)`.
 
@@ -92,11 +94,11 @@ Short definitions for terms used across the wiki.
 
 ## V
 
-**v5 / v4 / v3 / v2 / v1**: model generations. v5 (2026) is the latest with multimodal omni variants. v3 (2024) is in maintenance; new deployments should prefer v5. v4 is Legacy. v2 text embeddings and the v1 models are Apache-2.0 licensed (free for commercial use).
+**v5.1 / v5 / v4 / v3 / v2 / v1**: model generations. v5.1 (2026) is the latest multimodal omni generation; v5 (2026) introduced the omni variants. v3 (2024) is in maintenance; new deployments should prefer v5. v4 is Legacy. v2 text embeddings and the v1 models are Apache-2.0 licensed (free for commercial use).
 
 **Voyage AI**: a vendor whose API jina-on-prem is compatible with. Both `/v1/embeddings` (with `input_type` / `output_dimension`) and `/v1/multimodalembeddings` work.
 
-**vLLM**: an open-source inference engine for generative models. `jina-ocr-v1` runs on an in-process vLLM engine inside its image, behind the same API as every other model; you never run vLLM yourself. Not to be confused with VLM, below.
+**vLLM**: an open-source inference engine for generative models. `jina-ocr-v1` and `jina-decision-v1` run on an in-process vLLM engine inside their images, behind the same API as every other model; you never run vLLM yourself. Not to be confused with VLM, below.
 
 **VLM**: Vision-Language Model. Like a chat LLM but accepts images. jina-on-prem has `jina-vlm` (2.4B params).
 

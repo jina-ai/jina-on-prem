@@ -1,6 +1,156 @@
 {
   "models": [
     {
+      "id": "jina-embeddings-v5.1-omni-small",
+      "hf_repo": "jinaai/jina-embeddings-v5.1-omni-small",
+      "revision": "9bc22e8cfdcbea08fdf9c58e85a39eeda44a2a78",
+      "type": "embedding",
+      "family": "embeddings-v5",
+      "runtime": "embeddings_v5_omni",
+      "parameters": "2.13B",
+      "context": 32768,
+      "output_dim": 1024,
+      "matryoshka_dims": [
+        32,
+        64,
+        128,
+        256,
+        512,
+        1024
+      ],
+      "modality": "multimodal",
+      "license_category": "multimodal",
+      "language": "multilingual",
+      "license": "CC-BY-NC-4.0",
+      "release": "2026-12-18",
+      "vram_gb": 8,
+      "quantized": true,
+      "mlx": true,
+      "description": "Multimodal embedding model (text, image, audio, video, PDF), 2.13B params with all four task adapters, 32K context",
+      "tasks": [
+        "retrieval",
+        "text-matching",
+        "clustering",
+        "classification"
+      ],
+      "task_enum": [
+        "retrieval.query",
+        "retrieval.passage",
+        "text-matching",
+        "clustering",
+        "classification"
+      ],
+      "endpoints": [
+        "embedding",
+        "classify"
+      ],
+      "api_endpoint": "/v1/embeddings",
+      "paper": "https://arxiv.org/abs/2605.08384",
+      "pdf": {
+        "dpi": 150,
+        "max_pages": 512,
+        "max_bytes": 8388608,
+        "max_decoded_bytes": 268435456
+      },
+      "deps": {
+        "transformers": "==5.7.0",
+        "sentence-transformers": "==5.6.0",
+        "torch": "==2.8.0",
+        "einops": "==0.8.0",
+        "peft": "==0.21.2",
+        "accelerate": "==1.2.1",
+        "timm": "==1.0.12",
+        "huggingface_hub": "==1.33.0",
+        "numpy": "==1.26.4",
+        "Pillow": "==13.0.0",
+        "librosa": "==0.10.2",
+        "av": "==12.3.0",
+        "pypdfium2": "==5.15.2",
+        "flash-attn": null,
+        "torchvision": "==0.23.0"
+      },
+      "prebuilt": true,
+      "prebuilt_versions": {
+        "cpu": "",
+        "gpu": ""
+      }
+    },
+    {
+      "id": "jina-embeddings-v5.1-omni-nano",
+      "hf_repo": "jinaai/jina-embeddings-v5.1-omni-nano",
+      "revision": "675059d89709e2dddcc67e5a0d6aa53e006f95f4",
+      "type": "embedding",
+      "family": "embeddings-v5",
+      "runtime": "embeddings_v5_omni",
+      "parameters": "1.22B",
+      "context": 8192,
+      "output_dim": 768,
+      "matryoshka_dims": [
+        32,
+        64,
+        128,
+        256,
+        512,
+        768
+      ],
+      "modality": "multimodal",
+      "license_category": "multimodal",
+      "language": "multilingual",
+      "license": "CC-BY-NC-4.0",
+      "release": "2026-12-18",
+      "vram_gb": 5,
+      "quantized": true,
+      "mlx": true,
+      "description": "Multimodal embedding model (text, image, audio, video, PDF), 1.22B params with all four task adapters, 8K context",
+      "tasks": [
+        "retrieval",
+        "text-matching",
+        "clustering",
+        "classification"
+      ],
+      "task_enum": [
+        "retrieval.query",
+        "retrieval.passage",
+        "text-matching",
+        "clustering",
+        "classification"
+      ],
+      "endpoints": [
+        "embedding",
+        "classify"
+      ],
+      "api_endpoint": "/v1/embeddings",
+      "paper": "https://arxiv.org/abs/2605.08384",
+      "pdf": {
+        "dpi": 150,
+        "max_pages": 512,
+        "max_bytes": 8388608,
+        "max_decoded_bytes": 268435456
+      },
+      "deps": {
+        "transformers": "==5.7.0",
+        "sentence-transformers": "==5.6.0",
+        "torch": "==2.8.0",
+        "einops": "==0.8.0",
+        "peft": "==0.21.2",
+        "accelerate": "==1.2.1",
+        "timm": "==1.0.12",
+        "huggingface_hub": "==1.33.0",
+        "numpy": "==1.26.4",
+        "Pillow": "==13.0.0",
+        "librosa": "==0.10.2",
+        "av": "==12.3.0",
+        "pypdfium2": "==5.15.2",
+        "flash-attn": null,
+        "torchvision": "==0.23.0"
+      },
+      "prebuilt": true,
+      "prebuilt_versions": {
+        "cpu": "",
+        "gpu": ""
+      }
+    },
+    {
       "id": "jina-embeddings-v5-omni-small",
       "hf_repo": "jinaai/jina-embeddings-v5-omni-small",
       "revision": "05f4151c87083f204159bfa15e53fdb0320ffef1",
@@ -392,6 +542,50 @@
           },
           "force_include_usage": true,
           "enable_prompt_tokens_details": true
+        }
+      },
+      "prebuilt": true,
+      "prebuilt_versions": {
+        "gpu": ""
+      }
+    },
+    {
+      "id": "jina-decision-v1",
+      "hf_repo": "jinaai/jina-decision-v1-nvfp4",
+      "revision": "61504911ac405c3767a2c797e71de1363280682c",
+      "type": "decision",
+      "family": "decision",
+      "runtime": "vllm_decision",
+      "parameters": "25.2B",
+      "context": 32768,
+      "modality": "text",
+      "license_category": "decision",
+      "language": "multilingual",
+      "license": "CC-BY-NC-4.0",
+      "release": "2026-12-15",
+      "vram_gb": 24,
+      "gpu_dtype": "bfloat16",
+      "description": "General decision model: a state and closed choice, yes/no or score questions in, a probability per option out. 25.2B-parameter MoE, 3.8B active, 32K served per question (256K native). Text only, GPU only, served on vLLM from the NVFP4 checkpoint.",
+      "tasks": [
+        "decision"
+      ],
+      "endpoints": [
+        "decision"
+      ],
+      "api_endpoint": "/v1/decisions",
+      "paper": "https://arxiv.org/abs/2612.23866",
+      "deps": {},
+      "vllm": {
+        "architectures": {
+          "Gemma4ForDecisionVllm": "decision_vllm:Gemma4ForDecisionVllm"
+        },
+        "engine": {
+          "max_model_len": 32768,
+          "max_num_seqs": 8,
+          "max_num_batched_tokens": 512,
+          "gpu_memory_utilization": 0.94,
+          "enforce_eager": true,
+          "max_logprobs": 0
         }
       },
       "prebuilt": true,

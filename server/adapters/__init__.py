@@ -22,9 +22,9 @@ anything, so there is nothing to lose by it.
 
 from fastapi import APIRouter, Request
 
-from . import cohere, gemini, jina, openai, voyage
+from . import cohere, decisions, gemini, jina, openai, voyage
 
-MODULES = (jina, cohere, gemini, voyage, openai)
+MODULES = (jina, cohere, gemini, voyage, openai, decisions)
 
 router = APIRouter()
 for _module in MODULES:

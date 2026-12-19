@@ -124,7 +124,7 @@ VALID_MODES = ("warn", "enforce", "off")
 # or moving a model from one category to another after an image carrying it has
 # shipped, invalidates keys already in the field. Adding a category for new
 # models is safe; changing an existing one is not.
-CATEGORIES = ("text", "multimodal", "reranker", "reader")
+CATEGORIES = ("text", "multimodal", "reranker", "reader", "decision")
 
 # Operator-facing labels only. Never part of a key, so safe to reword.
 CATEGORY_LABELS = {
@@ -132,6 +132,7 @@ CATEGORY_LABELS = {
     "multimodal": "Multimodal Embedding",
     "reranker": "Reranker",
     "reader": "ReaderLM / OCR",
+    "decision": "Decision Model",
 }
 
 

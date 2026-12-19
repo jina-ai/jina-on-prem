@@ -82,6 +82,7 @@ Critical detail: **the model's own `requirements.txt`** (shipped in some HF repo
    Google AI SDK          ──►  POST /v1/models/X:embedContent│         │
    reranker client        ──►  POST /v1/rerank, /v2/rerank   │         ▼
    reader / VLM / OCR     ──►  POST /v1/chat/completions     │   model.encode()
+   decision               ──►  POST /v1/decisions            │
    ES inference           ──►  service: openai | cohere      ┘
                                                                        │
    GET /health  (status, schemas, multimodal flag)                     ▼
@@ -145,7 +146,7 @@ jina-on-prem/
 - docker/
   - Dockerfile.cpu           three stages: builder, downloader, COPY-only runtime
   - Dockerfile.gpu           the same, with CUDA from the PyTorch cu126 wheels
-  - Dockerfile.vllm          GPU image for a model served on vLLM, on vLLM's release image
+  - Dockerfile.vllm          GPU image for a model served on vLLM (OCR, decision), on vLLM's release image
   - download_model.py        runs in the downloader stage, downloads + patches
   - download_vllm_model.py   the same for a vLLM-served model
   - vllm-plugin/             registers the model's architecture with vLLM
@@ -159,7 +160,7 @@ jina-on-prem/
   - tasks.py                 task vocabularies, ours and the other vendors'
   - license.py               offline license key check
   - telemetry.py             /health throughput block and X-Jina-* headers
-  - vllm_serving.py          mounts vLLM's own chat route for a vLLM-served model
+  - vllm_serving.py          mounts vLLM's own chat route for a vLLM-served chat model
   - vllm_plugin.py           registers a checkpoint's own model classes with vLLM
   - (other modules)          config, catalog lookup, media decoding, serialization, errors
   - requirements.txt         deps for `serve` mode; images pin their own in the Dockerfiles
@@ -184,7 +185,7 @@ jina-on-prem/
 - **LLM chat / generation** (with a few exceptions: ReaderLM, jina-vlm, and `jina-ocr-v1`, which reads a page image into Markdown). Use Ollama, vLLM, or LocalAI for chat models.
 - **Distributed inference** across multiple GPUs. Each container is a single GPU. For more throughput, run more containers.
 - **Fine-tuning**. Bundles serve as-is.
-- **Streaming responses**, except on a model served on vLLM such as `jina-ocr-v1`, whose chat route is vLLM's own and streams. Embeddings and reranking are batch operations.
+- **Streaming responses**, except on a model served on vLLM such as `jina-ocr-v1`, whose chat route is vLLM's own and streams. Embeddings, reranking and decisions are batch operations.
 - **Auth / RBAC** at the API layer. Add this at your load balancer / API gateway.
 
 ## Next

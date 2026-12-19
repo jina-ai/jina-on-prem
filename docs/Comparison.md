@@ -28,7 +28,7 @@ with jina-ocr-v1]
 
 | | Ollama | jina-on-prem |
 |---|---|---|
-| Workload | LLM chat / generation | embeddings, reranking, readers, document OCR |
+| Workload | LLM chat / generation | embeddings, reranking, readers, document OCR, decisions |
 | Model format | GGUF (llama.cpp) | full PyTorch / SentenceTransformers |
 | Quantization story | aggressive (Q4_K_M is default) | bundle ships original precision |
 | Out-of-the-box embeddings | yes, general-purpose models | yes, Jina v5/v4/v3 |
@@ -46,13 +46,13 @@ with jina-ocr-v1]
 | | vLLM | jina-on-prem |
 |---|---|---|
 | Workload | LLM chat at scale; also serves some embedding and reranking models | embeddings, reranking, document OCR |
-| Throughput optimization | PagedAttention, continuous batching | batched forward passes, plus a server-side dynamic batcher on `:gpu-opt`; vLLM's continuous batching for `jina-ocr-v1` |
+| Throughput optimization | PagedAttention, continuous batching | batched forward passes, plus a server-side dynamic batcher on `:gpu-opt`; vLLM's continuous batching for `jina-ocr-v1` and `jina-decision-v1` |
 | Multi-GPU sharding | tensor parallelism, pipeline parallelism | one model per container |
 | OpenAI compat | yes (chat completions, embeddings) | yes (embeddings, chat completions) |
 | Air-gap story | works offline if you preload, no toolchain | full bundle-and-transfer toolchain |
 | Multimodal | growing (image-text models) | yes (clip-v2, v4, omni, vlm) |
 
-jina-on-prem serves embeddings and reranking on its own runtime, and adds the multi-schema API, offline bundling and the license gate on top. It uses vLLM only for `jina-ocr-v1`, on an in-process engine behind the same port, license gate and air-gap bundle as every other model, so you do not run vLLM yourself to get it.
+jina-on-prem serves embeddings and reranking on its own runtime, and adds the multi-schema API, offline bundling and the license gate on top. It uses vLLM for `jina-ocr-v1` and `jina-decision-v1`, on an in-process engine behind the same port, license gate and air-gap bundle as every other model, so you do not run vLLM yourself to get them.
 
 ## jina-on-prem vs ONNX export
 

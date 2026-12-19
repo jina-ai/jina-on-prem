@@ -1,4 +1,4 @@
-**Run Jina AI's embedding, reranker, reader and document OCR models on your own infrastructure, with no outbound network calls.**
+**Run Jina AI's embedding, reranker, reader, document OCR and decision models on your own infrastructure, with no outbound network calls.**
 
 ![bundle flow](images/pixel-bundle-flow.png)
 
@@ -19,7 +19,7 @@ For first-time deployments, start with **[Why On-Prem](Why-On-Prem)**, then **[Q
         │                                          │
         ▼                                          ▼
   download weights                          serve embeddings,
-  + deps from HF Hub                        reranking, readers, OCR
+  + deps from HF Hub                        reranking, readers, OCR, decisions
   docker build                              zero outbound calls
 ```
 
@@ -29,10 +29,10 @@ That's the whole product. The connected machine has internet to fetch model weig
 
 ## What's supported
 
-- **Models**: Jina embeddings (v5, v4, v3, v2), rerankers, ColBERT, CLIP, ReaderLM, VLM, and `jina-ocr-v1` for document OCR (a page image in, Markdown out). See [Model Catalog](Model-Catalog).
+- **Models**: Jina embeddings (v5.1, v5, v4, v3, v2), rerankers, ColBERT, CLIP, ReaderLM, VLM, `jina-ocr-v1` for document OCR (a page image in, Markdown out), and `jina-decision-v1` for closed decisions (state + questions in, probabilities out). See [Model Catalog](Model-Catalog).
 - **5 API schemas simultaneously**: Jina, OpenAI, Cohere, Google Gemini, Voyage AI - drop-in for any client.
 - **Multimodal**: text + image + audio + video on omni/clip/v4 models.
-- **GPU and CPU**: same model can be packaged either way, except the OCR model, which is served on vLLM and is GPU only.
+- **GPU and CPU**: same model can be packaged either way, except the vLLM-served OCR and decision models, which are GPU only.
 - **Elasticsearch inference service**: works out of the box as a `service: openai` endpoint for `text_embedding` and a `service: cohere` endpoint for `rerank`. See [Elasticsearch Integration](Elasticsearch-Integration).
 
 ## Pick your starting point

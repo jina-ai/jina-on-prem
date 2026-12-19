@@ -128,7 +128,7 @@ def cmd_list(args):
         models = [m for m in models if m.get("type") == args.type]
         if not models:
             err(f"Error: No models with type '{args.type}'.", RED)
-            err(f"Fix: Valid types are: embedding, reranker, reader, colbert, vlm", YELLOW)
+            err(f"Fix: Valid types are: embedding, reranker, reader, ocr, decision, colbert, vlm", YELLOW)
             sys.exit(EXIT_USER_ERROR)
     if args.modality:
         models = [m for m in models if m.get("modality", "text") == args.modality]
@@ -349,6 +349,10 @@ def cmd_bundle(args):
         "-t", image_tag,
     ]
     build_args += ["--build-arg", f"EXTRA_REPOS={','.join(model.get('extra_repos', []))}"]
+    if model.get("runtime", "").startswith("vllm_"):
+        # The catalog id the server answers as, which differs from hf_repo when
+        # the entry serves a quantized checkpoint.
+        build_args += ["--build-arg", f"MODEL_CATALOG_ID={model['id']}"]
     # Pin the model to the exact HF commit recorded in the catalog so a rebuild of
     # the same tag ships identical code and weights. Absent = track main.
     if model.get("revision"):
@@ -807,7 +811,7 @@ def make_parser():
                         help="Show VRAM, dims, context, license, modality")
     list_p.add_argument("--json", action="store_true",
                         help="Output as JSON to stdout (machine-readable)")
-    list_p.add_argument("--type", choices=["embedding", "reranker", "reader", "colbert", "vlm", "ocr"],
+    list_p.add_argument("--type", choices=["embedding", "reranker", "reader", "colbert", "vlm", "ocr", "decision"],
                         help="Filter by model type")
     list_p.add_argument("--modality", choices=["text", "multimodal", "code"],
                         help="Filter by modality")
@@ -943,7 +947,7 @@ def make_parser():
     scope_g = keygen_p.add_mutually_exclusive_group()
     scope_g.add_argument("--category", metavar="CATEGORY",
                          help="Restrict key to one license category: "
-                              "text, multimodal, reranker, reader")
+                              "text, multimodal, reranker, reader, decision")
     scope_g.add_argument("--model", metavar="MODEL_ID",
                          help="Restrict key to one exact model id "
                               "(default: neither = * = any model)")

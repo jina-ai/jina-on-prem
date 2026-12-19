@@ -17,7 +17,7 @@ or move to bigger GPU]
 |---|---|---|
 | Base | Wolfi, see [Bundling Guide -> Base image](Bundling-Guide#base-image) | Wolfi, with CUDA 12.6 from the PyTorch wheels |
 | Image size | under 2 GB for the v5 text models and the v3 / v3.5 rerankers; see [Published image sizes](#published-image-sizes) | the CPU image plus a few GB of CUDA runtime; 4-6 GB for the same models |
-| Needs GPU on host | no | for GPU inference, with an NVIDIA driver that supports the image's CUDA (see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch)); without one it falls back to CPU (not `jina-ocr-v1`, which needs a GPU; see [Document OCR](#document-ocr-jina-ocr-v1)) |
+| Needs GPU on host | no | for GPU inference, with an NVIDIA driver that supports the image's CUDA (see [Troubleshooting -> CUDA mismatch](Troubleshooting#cuda-mismatch)); without one it falls back to CPU (not the vLLM-served `jina-ocr-v1` and `jina-decision-v1`, which need a GPU) |
 | Latency, single request (rough estimate) | 200-2000 ms | 10-200 ms |
 | Throughput, batched (rough estimate) | ~5-20 docs/s | 100-1000 docs/s |
 
@@ -31,6 +31,8 @@ The latency and throughput rows are rough estimates that vary with model, input 
 |---|---|---|---|
 | jina-embeddings-v5-text-nano | 2 GB | T4 / L4 | CPU also fine |
 | jina-embeddings-v5-text-small | 3 GB | L4 / A10G | T4 OK with smaller batches |
+| jina-embeddings-v5.1-omni-small | 8 GB | L4 / A10G / A100 | multimodal |
+| jina-embeddings-v5.1-omni-nano | 5 GB | T4 / L4 | multimodal |
 | jina-embeddings-v5-omni-small | 8 GB | L4 / A10G / A100 | multimodal |
 | jina-embeddings-v4 | 10 GB | A10G / A100 | multimodal, 32K |
 | jina-reranker-v3.5 | 3 GB | L4 | 131K context |
@@ -39,10 +41,11 @@ The latency and throughput rows are rough estimates that vary with model, input 
 | jina-code-embeddings-1.5b | 4 GB | L4 | |
 | ReaderLM-v2 | 4 GB | L4 | 512K context, plan for bigger batches |
 | jina-ocr-v1 | 24 GB | L4 (minimum); A100 / H100 / RTX PRO 6000 for volume | GPU only; see [Document OCR](#document-ocr-jina-ocr-v1) |
+| jina-decision-v1 | 24 GB | L4 (minimum); larger cards for concurrency | GPU only; see [Decision model](#decision-model-jina-decision-v1) |
 
 Min VRAM is what the model itself needs; any GPU with at least that much runs it. Recommended GPU is a common, cost-effective card, not a minimum. Full per-model VRAM in the [Model Catalog](Model-Catalog).
 
-> **An L4 (24 GB) is a cost-effective default.** Every model in the catalog fits on one, `jina-embeddings-v4` included, and 24 GB is the minimum `jina-ocr-v1` is tested on. An A10G or an A100 works as well where your cloud offers those instead; pick an A100 when you need lower latency.
+> **An L4 (24 GB) is a cost-effective default.** Every model in the catalog fits on one, `jina-embeddings-v4` included, and 24 GB is the minimum `jina-ocr-v1` and `jina-decision-v1` are tested on. An A10G or an A100 works as well where your cloud offers those instead; pick an A100 when you need lower latency.
 
 ## Document OCR (`jina-ocr-v1`)
 
@@ -66,6 +69,19 @@ Throughput and accuracy are measured on [olmOCR-Bench](https://huggingface.co/da
 The on-prem image lines up with the model card. It writes the same amount per page (about 1,075 output tokens, against the model card's 1,085), and its overall score is within about one point of the model card's, which is the benchmark's own margin of error. What changes from card to card is speed, not output.
 
 A page is generated token by token, so time per page follows the length of the page's text, not the size of the image. Concurrent requests share the GPU through continuous batching, so throughput rises with concurrency while each page takes longer. The image is among the largest in the catalog, because it carries vLLM's own CUDA stack.
+
+## Decision model (`jina-decision-v1`)
+
+The decision model is served on an in-process vLLM engine from the NVFP4 checkpoint (17.5 GB, 0.21 points below BF16 on the Decision Index), which is what lets a 24 GB card run it:
+
+- **GPU only, 24 GB or more.** An L4 is the smallest card it runs on; there is no `:cpu` image. Larger cards or a higher `max_num_seqs` serve more questions concurrently.
+- **32K tokens per question.** The model's native context is 256K, but on a 24 GB card the 17.5 GB checkpoint leaves too little room for a 256K KV cache; the image caps each question's rendered prompt at 32K, the same per-question limit as the hosted API.
+- **1 to 128 questions per request.** Each question is scored on its own prompt; questions about the same state share the request and the engine batch.
+- **It claims the GPU.** vLLM pre-allocates most of the card at startup; lower `JINA_GPU_MEMORY_FRACTION` to share the GPU with another container.
+- **Cold start is minutes.** The engine compiles and captures CUDA graphs before `/health` reports ready. Size orchestrator probes for it.
+- **It needs shared memory.** Run with `--shm-size=2g`; the shipped compose file and Kubernetes manifest already do.
+
+On one L4, warmed and one request at a time, the three-question example in the [API Reference](API-Reference#decision-models-jina-decision-v1) returns in 0.8 s, and a 255-option choice plus a 10-level score returns in 2.2 s. The engine runs eager (no torch.compile or CUDA graphs) to fit the 24 GB card.
 
 ## Reranker host memory
 
@@ -116,7 +132,7 @@ Exact sizes change with every release, because the base image and the wheels do,
 
 `:gpu-opt` is the `:gpu` image with the batcher enabled, byte for byte the same size.
 
-A GPU image is the CPU image plus the CUDA runtime, a fixed few GB on every one, so picking a smaller model saves far less on GPU than on CPU. `jina-clip-v2` and `ReaderLM-v2` ship much larger weights than anything else in the catalog, which is why they are the outliers on both runtimes. `jina-ocr-v1` has a `:gpu` image only, in the same class, because it carries vLLM's own CUDA stack.
+A GPU image is the CPU image plus the CUDA runtime, a fixed few GB on every one, so picking a smaller model saves far less on GPU than on CPU. `jina-clip-v2` and `ReaderLM-v2` ship much larger weights than anything else in the catalog, which is why they are the outliers on both runtimes. `jina-ocr-v1` and `jina-decision-v1` have `:gpu` images only, in a larger class again, because they carry vLLM's own CUDA stack and the decision checkpoint is 17.5 GB.
 
 ## Ask for `base64` embeddings
 
@@ -175,7 +191,7 @@ For higher throughput:
 
 ## GPU dynamic batching: the `:gpu-opt` images
 
-A `:gpu` container runs one forward pass at a time, so if your clients each send one input and there are many of them, they queue. The `:gpu-opt` tag is the same image with a server-side batcher enabled: one GPU worker collects whatever requests are in flight, sorts them by length, packs them into a token-budgeted batch and runs them together. Published for every embedding model; rerankers, ColBERT, reader and VLM images come as `:cpu` and `:gpu` only, and `jina-ocr-v1` as `:gpu` only.
+A `:gpu` container runs one forward pass at a time, so if your clients each send one input and there are many of them, they queue. The `:gpu-opt` tag is the same image with a server-side batcher enabled: one GPU worker collects whatever requests are in flight, sorts them by length, packs them into a token-budgeted batch and runs them together. Published for every embedding model; rerankers, ColBERT, reader and VLM images come as `:cpu` and `:gpu` only, and `jina-ocr-v1` and `jina-decision-v1` as `:gpu` only.
 
 **Which one to run**, from measuring both on the same GPU across every embedding model:
 

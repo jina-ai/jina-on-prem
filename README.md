@@ -1,6 +1,6 @@
 # jina-on-prem
 
-On-prem deployment toolkit for Jina AI models. Bundle embedding, reranker, reader and document OCR models into self-contained Docker images that run fully offline.
+On-prem deployment toolkit for Jina AI models. Bundle embedding, reranker, reader, document OCR and decision models into self-contained Docker images that run fully offline.
 
 > **New here?** The [Quick Start wiki page](https://github.com/jina-ai/jina-on-prem/wiki/Quick-Start) gets you to your first `/v1/embeddings` response in 5 minutes using a prebuilt image. Full tutorials, troubleshooting, and the model catalog live in the [wiki](https://github.com/jina-ai/jina-on-prem/wiki).
 
@@ -77,19 +77,22 @@ Drops in via OpenAI SDK with `base_url="http://your-host:8080/v1"`.
 
 ## Models
 
-Supported: embeddings (v5, v4, v3, v2), rerankers, readers, document OCR, ColBERT, CLIP, VLM. Almost every model has a prebuilt image, and every model can be bundled from source. Headline picks:
+Supported: embeddings (v5.1, v5, v4, v3, v2), rerankers, readers, document OCR, decision, ColBERT, CLIP, VLM. Almost every model has a prebuilt image, and every model can be bundled from source. Headline picks:
 
 | Model | Type | Modality | Params | VRAM | Prebuilt |
 |---|---|---|---|---|---|
 | `jina-embeddings-v5-text-nano` | embedding | text | 239M | ~2GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-text-nano) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-text-nano) |
 | `jina-embeddings-v5-text-small` | embedding | text | 677M | ~3GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-text-small) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-text-small) |
 | `jina-embeddings-v3` | embedding | text | 570M | ~3GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v3) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v3) |
+| `jina-embeddings-v5.1-omni-nano` | embedding | multimodal | 1.22B | ~5GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-nano) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-nano) |
+| `jina-embeddings-v5.1-omni-small` | embedding | multimodal | 2.13B | ~8GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-small) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-small) |
 | `jina-embeddings-v5-omni-nano` | embedding | multimodal | 1.04B | ~5GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-nano) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-nano) |
 | `jina-embeddings-v5-omni-small` | embedding | multimodal | 1.74B | ~8GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-small) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-small) |
 | `jina-clip-v2` | embedding | multimodal | 865M | ~4GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-clip-v2) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-clip-v2) |
 | `jina-reranker-v3.5` | reranker | text | 0.6B | ~3GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-reranker-v3.5) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-reranker-v3.5) |
 | `jina-reranker-v3` | reranker | text | 597M | ~3GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-reranker-v3) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-reranker-v3) |
-| `jina-ocr-v1` | OCR | page image to Markdown | 3.4B | ~24GB | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-ocr-v1) only, see [Generative models on vLLM](#generative-models-on-vllm) |
+| `jina-ocr-v1` | OCR | page image to Markdown | 3.4B | ~24GB | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-ocr-v1) only, see [Models served on vLLM](#models-served-on-vllm) |
+| `jina-decision-v1` | decision | text | 25.2B | ~24GB | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-decision-v1) only, see [Models served on vLLM](#models-served-on-vllm) |
 
 `jina-embeddings-v3` is in maintenance: existing deployments stay supported, and new deployments should prefer `jina-embeddings-v5-text-small` (see [Product & Model Lifecycle](https://github.com/jina-ai/jina-on-prem/wiki/Product-And-Model-Lifecycle#current-lifecycle-status)).
 
@@ -101,7 +104,7 @@ Full catalog with every model, VRAM, context windows, and licenses: [Model Catal
 
 The default `:gpu` server runs one forward pass at a time, so concurrent clients queue behind each other. The **`:gpu-opt`** tags add a server-side **dynamic batcher**: one GPU worker coalesces concurrent requests into length-sorted, token-budgeted batches, so clients can send one input at a time and still keep the GPU busy.
 
-Published for the embedding models. Rerankers, ColBERT, reader and VLM models have `:cpu` and `:gpu` only, and the OCR model `:gpu` only:
+Published for the embedding models. Rerankers, ColBERT, reader and VLM models have `:cpu` and `:gpu` only, and the OCR and decision models `:gpu` only:
 
 ```bash
 docker run --gpus all -p 8080:8080 \
@@ -119,16 +122,18 @@ Whichever image you run, ask for `encoding_format: "base64"`: same numbers, and 
 
 Which image for which traffic, the measured `:gpu` / `:gpu-opt` comparison, and image sizes: [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#gpu-dynamic-batching-the-gpu-opt-images).
 
-## Generative models on vLLM
+## Models served on vLLM
 
-Some models are served by an in-process [vLLM](https://github.com/vllm-project/vllm) engine rather than Transformers, because a decoder that writes a page of Markdown is many times faster with continuous batching and CUDA graphs than one token at a time. Which ones: every catalog entry whose `runtime` is `vllm_chat`, such as `jina-ocr-v1`. Same API, same `:gpu` tag, same license gate; what differs:
+Some models are served by an in-process [vLLM](https://github.com/vllm-project/vllm) engine rather than Transformers, because the engine's continuous batching and CUDA graphs are far faster for a token-by-token decoder or a marker-head classifier. Which ones: every catalog entry whose `runtime` starts with `vllm_`, such as `jina-ocr-v1` (OCR) and `jina-decision-v1` (decision). Same API, same `:gpu` tag, same license gate; what differs:
 
 - **GPU only.** There is no `:cpu` image and `bundle --cpu-only` refuses. It needs 24 GB of GPU memory or more, such as an L4.
-- **The chat route is vLLM's own.** `/v1/chat/completions` is served by vLLM's OpenAI-compatible handler, so the request fields, `stream: true` (OpenAI-style `chat.completion.chunk` events, each carrying the running `usage`), `finish_reason` values and error bodies are vLLM's. Asking for more output tokens than the model serves is refused with a 400 naming the field, not silently clamped.
-- **One page per request**, as `image_url` (http or `data:`), up to the `max_media_bytes` and `max_image_pixels` on the model's catalog entry, sized for a scan at print resolution. Images are fetched and bounded by this server before vLLM sees them. Send the instruction as a text part alongside the image, as the model card shows.
 - **It claims the GPU.** vLLM pre-allocates most of the card's memory at startup. To share a GPU with another container, set `JINA_GPU_MEMORY_FRACTION` below the default on the model's catalog entry.
 - **Startup takes a few minutes** while the engine compiles and captures CUDA graphs. The image's healthcheck allows for it; give your orchestrator's probes the same start period.
 - **It needs shared memory.** The engine runs in a process it spawns and they talk over `/dev/shm`. Run with `--shm-size=2g` (compose: `shm_size: 2g`; Kubernetes: an `emptyDir` with `medium: Memory` mounted at `/dev/shm`).
+
+The image is built on vLLM's own release image, not the distroless base the other images use: the engine's kernels are compiled at runtime and need a toolchain in the container. A scanner will report what every vLLM-based serving image carries; see the wiki's security page for what that means and what it does not.
+
+The **OCR model** serves its chat route through vLLM's own OpenAI-compatible handler, so the request fields, `stream: true`, `finish_reason` values and error bodies are vLLM's. It takes one page per request as `image_url` (http or `data:`, bounded by `max_media_bytes` and `max_image_pixels` on the catalog entry) with the instruction as a text part beside it; asking for more output tokens than the model serves is refused with a 400 naming the field.
 
 ```bash
 docker run --gpus all --shm-size=2g -p 8080:8080 \
@@ -139,13 +144,26 @@ curl http://localhost:8080/v1/chat/completions -H 'Content-Type: application/jso
   ]}]}'
 ```
 
-The image is built on vLLM's own release image, not the distroless base the other images use: the engine's kernels are compiled at runtime and need a toolchain in the container. A scanner will report what every vLLM-based serving image carries; see the wiki's security page for what that means and what it does not.
-
 `jina-ocr-v1` throughput per GPU and accuracy on olmOCR-Bench, the OCR benchmark its model card reports on, in line with the model card: [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#measured-on-olmocr-bench).
+
+The **decision model** `jina-decision-v1` answers closed questions about a state on `POST /v1/decisions` (alias `POST /v1/systemone`), with a probability per option and no generated text. It ships the NVFP4 checkpoint (17.5 GB, 0.21 points below BF16 on the Decision Index) so one L4 fits it, and serves 32K tokens per question (the model's 256K native context is capped to the hosted API's 32K per-question limit to fit the card). Requests hold 1 to 128 questions; `choice` takes 2 to 255 options, `noul` is yes/no, and `score` takes 2 to 10 ordered levels. The response shape and scoring follow the hosted API; see [API Reference](https://github.com/jina-ai/jina-on-prem/wiki/API-Reference#decision-models-jina-decision-v1).
+
+```bash
+docker run --gpus all --shm-size=2g -p 8080:8080 \
+  ghcr.io/jina-ai/jina-on-prem/jina-decision-v1:gpu
+curl http://localhost:8080/v1/decisions -H 'Content-Type: application/json' -d '{
+  "state": "Build failed after the API key rotation. Customers cannot publish.",
+  "questions": {
+    "team": {"type": "choice", "instructions": "Which team should take this?",
+             "criteria": {"billing": "Charges and refunds", "support": "Technical failures"}},
+    "blocked": {"type": "noul", "instructions": "Is the customer blocked right now?"}
+  }
+}'
+```
 
 ## API at a glance
 
-The server speaks five schemas on the same port simultaneously:
+The server speaks five provider schemas on the same port simultaneously, plus Jina's decision contract:
 
 ```bash
 # Jina / OpenAI / Voyage AI
@@ -168,10 +186,15 @@ curl http://localhost:8080/v1/rerank \
   -H 'Content-Type: application/json' \
   -d '{"query": "best embedding model", "documents": ["..."], "top_n": 2}'
 
-# Reader / VLM models generate text instead of vectors; for OCR, send a page image (see Generative models on vLLM above)
+# Reader / VLM models generate text instead of vectors; for OCR, send a page image (see Models served on vLLM above)
 curl http://localhost:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{"messages": [{"role": "user", "content": "hi"}]}'
+
+# Decision model: closed questions about one state, probabilities out
+curl http://localhost:8080/v1/decisions \
+  -H 'Content-Type: application/json' \
+  -d '{"state": "Build failed after the API key rotation.", "questions": {"blocked": {"type": "noul", "instructions": "Is the customer blocked?"}}}'
 ```
 
 Tasks (`retrieval`, `text-matching`, `classification`, ...), matryoshka truncation (`dimensions: 128`), and multimodal inputs (omni / clip / v4 / vlm models): see the [API Reference wiki](https://github.com/jina-ai/jina-on-prem/wiki/API-Reference).
@@ -229,8 +252,8 @@ jina-on-prem/
   - verify_staging.py      # build gate: remote-code files staged before runtime
 - server/
   - app.py                 # FastAPI app: mounts the adapters, license gate, /health
-  - adapters/              # one module per API schema: Jina, OpenAI, Voyage, Cohere, Gemini
-  - families/              # one class per model runtime: embedding, reranking, generation
+  - adapters/              # one module per API schema: Jina, OpenAI, Voyage, Cohere, Gemini, decisions
+  - families/              # one class per model runtime: embedding, reranking, generation, decision
   - ...                    # engine, batching, tasks, license, throughput stats and helpers
   - requirements.txt       # deps for `serve` mode; images pin theirs in the Dockerfiles
 - k8s/

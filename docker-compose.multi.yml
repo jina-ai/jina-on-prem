@@ -14,7 +14,7 @@
 # Both expose the same multi-schema API. Point your retrieval app at 8080 and
 # your reranking step at 8081.
 #
-# A model served on vLLM (`runtime: vllm_chat` in models/catalog.json)
+# A model served on vLLM (`runtime: vllm_*` in models/catalog.json)
 # pre-allocates most of the GPU's memory at startup and would leave nothing for
 # a second service on the same card. To share one GPU, give it
 # `JINA_GPU_MEMORY_FRACTION` under `environment:` (the default is the model's

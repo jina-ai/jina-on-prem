@@ -1,4 +1,4 @@
-All 30 models supported by jina-on-prem, generated from [`models/catalog.json`](https://github.com/jina-ai/jina-on-prem/blob/main/models/catalog.json), which is the source of truth for every field below.
+All 33 models supported by jina-on-prem, generated from [`models/catalog.json`](https://github.com/jina-ai/jina-on-prem/blob/main/models/catalog.json), which is the source of truth for every field below.
 
 **License note**: Models tagged `CC-BY-NC-4.0` need a commercial license for production use. Contact [Elastic sales](https://www.elastic.co/contact). **License category** is the `category` a license key has to name to cover the model (see [Licensing](Licensing)); it groups models by how they are sold, so it can differ from the section a model is listed under.
 
@@ -6,6 +6,8 @@ All 30 models supported by jina-on-prem, generated from [`models/catalog.json`](
 
 | Model | Prebuilt | Params | VRAM | Context | Output | Modality | License | License category |
 |---|---|---|---|---|---|---|---|---|
+| `jina-embeddings-v5.1-omni-small` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-small) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-small) | 2.13B | ~8GB | 32K | 1024 (matryoshka: 32-1024) | multimodal | CC-BY-NC-4.0 | `multimodal` |
+| `jina-embeddings-v5.1-omni-nano` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-nano) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-nano) | 1.22B | ~5GB | 8K | 768 (matryoshka: 32-768) | multimodal | CC-BY-NC-4.0 | `multimodal` |
 | `jina-embeddings-v5-omni-small` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-small) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-small) | 1.74B | ~8GB | 32K | 1024 (matryoshka: 32-1024) | multimodal | CC-BY-NC-4.0 | `multimodal` |
 | `jina-embeddings-v5-omni-nano` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-nano) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-nano) | 1.04B | ~5GB | 8K | 768 (matryoshka: 32-768) | multimodal | CC-BY-NC-4.0 | `multimodal` |
 | `jina-embeddings-v5-text-small` | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-text-small) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-text-small) | 677M | ~3GB | 32K | 1024 (matryoshka: 32-1024) | text | CC-BY-NC-4.0 | `text` |
@@ -56,6 +58,12 @@ All 30 models supported by jina-on-prem, generated from [`models/catalog.json`](
 |---|---|---|---|---|---|---|---|---|
 | `jina-ocr-v1` | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-ocr-v1) | 3.4B | ~24GB | 32K | - | multimodal | CC-BY-NC-4.0 | `reader` |
 
+## Decision
+
+| Model | Prebuilt | Params | VRAM | Context | Output | Modality | License | License category |
+|---|---|---|---|---|---|---|---|---|
+| `jina-decision-v1` | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-decision-v1) | 25.2B | ~24GB | 32K per question (256K native) | - | text | CC-BY-NC-4.0 | `decision` |
+
 ## Vision-Language
 
 | Model | Prebuilt | Params | VRAM | Context | Output | Modality | License | License category |
@@ -68,7 +76,8 @@ Quick rules of thumb:
 
 - **First-time test / latency-critical**: `jina-embeddings-v5-text-nano` (239M, ~2GB, CPU-friendly).
 - **Multilingual production embeddings**: `jina-embeddings-v5-text-small`.
-- **Multimodal (text + image)**: `jina-embeddings-v5-omni-small` or `jina-clip-v2`.
+- **Multimodal (text + image + audio + video)**: `jina-embeddings-v5.1-omni-small` (or the smaller `jina-embeddings-v5.1-omni-nano`), or `jina-clip-v2` for text + image.
+- **Closed decisions (routing, grading, yes/no, scores)**: `jina-decision-v1` (GPU only, served on vLLM, 24 GB L4).
 - **Code search**: `jina-code-embeddings-1.5b` (or 0.5b for smaller deploys).
 - **Reranking after retrieval**: `jina-reranker-v3.5` (best quality) or `jina-reranker-v1-turbo-en` (English only; cheap and fast, CPU-friendly).
 - **HTML/document cleanup**: `ReaderLM-v2` (largest context) or `reader-lm-0.5b` (lightweight).

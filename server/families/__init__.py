@@ -317,6 +317,7 @@ def family_for(spec) -> Family:
         EmbeddingsV5OmniFamily,
         SentenceTransformerFamily,
     )
+    from .decision import VllmDecisionFamily
     from .generation import TextChatFamily, VllmChatFamily, VlmFamily
     from .reranking import ColbertFamily, CrossEncoderFamily, JinaRankingFamily
 
@@ -332,4 +333,5 @@ def family_for(spec) -> Family:
         "vlm": VlmFamily,
         "text_chat": TextChatFamily,
         "vllm_chat": VllmChatFamily,
+        "vllm_decision": VllmDecisionFamily,
     }[spec.runtime](spec)

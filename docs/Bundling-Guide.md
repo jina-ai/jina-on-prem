@@ -107,13 +107,13 @@ Sizes: under 2 GB for the nano/small text models on CPU and 4-6 GB on GPU; multi
 | Base image | `cgr.dev/chainguard/wolfi-base` | `cgr.dev/chainguard/wolfi-base`, with CUDA from the PyTorch wheels |
 | Image size | weights plus a CPU-only torch | adds a few GB of CUDA runtime on top; see [Sizing & Hardware](Sizing-And-Hardware#published-image-sizes) |
 | Runs on host with GPU | yes (ignores GPU) | yes |
-| Runs on host without GPU | yes | yes, falls back to CPU (except `jina-ocr-v1`, below) |
+| Runs on host without GPU | yes | yes, falls back to CPU (except the vLLM-served OCR and decision models, below) |
 | Inference speed (rough estimate) | ~10x slower | full speed |
 | Build wall-clock (rough estimate) | ~3-15 min | ~10 min to most of an hour, mostly downloading the CUDA wheels |
 
 If unsure, build both. The runtime host decides which to load.
 
-`jina-ocr-v1` is GPU only: it is served on vLLM, so `bundle` builds it from `docker/Dockerfile.vllm` on vLLM's release image (`vllm/vllm-openai`, pinned by digest, pulled from Docker Hub), and `--cpu-only` refuses. The build machine needs to reach Docker Hub for that base, and the image is among the largest in the catalog; see [Sizing & Hardware -> Document OCR](Sizing-And-Hardware#document-ocr-jina-ocr-v1).
+`jina-ocr-v1` and `jina-decision-v1` are GPU only: they are served on vLLM, so `bundle` builds them from `docker/Dockerfile.vllm` on vLLM's release image (`vllm/vllm-openai`, pinned by digest, pulled from Docker Hub), and `--cpu-only` refuses. The build machine needs to reach Docker Hub for that base, and those images are among the largest in the catalog; see [Sizing & Hardware -> Document OCR](Sizing-And-Hardware#document-ocr-jina-ocr-v1) and [Decision model](Sizing-And-Hardware#decision-model-jina-decision-v1).
 
 ## Base image
 
@@ -174,7 +174,7 @@ That's the entire air-gapped deploy. The image has `HF_HUB_OFFLINE=1` and `TRANS
 
 - Each model's `transformers` version is pinned. See [Troubleshooting -> Transformers version pins](Troubleshooting#transformers-version-pins).
 - Reranker models load as `CrossEncoder`, not `SentenceTransformer`. Handled in the server, relevant only if you `serve` directly.
-- v5-omni models need ~30 GB free disk during build.
+- v5-omni and v5.1-omni models need ~30 GB free disk during build.
 - The bundle deletes each model repo's `requirements.txt` to prevent runtime auto-upgrade. This is intentional.
 - A GPU bundle can run for the better part of an hour, so run it under `nohup` or `tmux`. On a preemptible or spot instance it will otherwise die with your session. Docker images survive a reboot; `/tmp` does not, so write build logs somewhere persistent.
 

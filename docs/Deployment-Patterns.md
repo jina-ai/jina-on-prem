@@ -174,7 +174,7 @@ The full set, with the network behaviour and a hardening checklist, is in [Secur
 
 **Situation**: an archive of scanned contracts, forms or reports, as images or image-only PDFs, that has to become searchable without the pages leaving the network.
 
-**Use**: `jina-ocr-v1` to turn each page into Markdown (tables as HTML, formulas as LaTeX), then an embedding model such as `jina-embeddings-v5-text-small` to index the text.
+**Use**: `jina-ocr-v1` to turn each page into Markdown (tables as HTML, formulas as LaTeX), then an embedding model such as `jina-embeddings-v5.1-omni-small` or `jina-embeddings-v5-text-small` to index the text.
 
 **Hardware**: a GPU with 24 GB or more, such as an L4; the OCR model has no CPU image. Run it on its own GPU, or, on a card larger than 24 GB, lower its memory share with `JINA_GPU_MEMORY_FRACTION` to put the embedding model on the same card. See [Sizing & Hardware -> Document OCR](Sizing-And-Hardware#document-ocr-jina-ocr-v1).
 

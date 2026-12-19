@@ -2,7 +2,7 @@ One-page quick reference.
 
 ## Summary
 
-> Deploy Jina AI embedding, reranker, reader and document OCR models on your own infrastructure with zero outbound network calls.
+> Deploy Jina AI embedding, reranker, reader, document OCR and decision models on your own infrastructure with zero outbound network calls.
 
 ## The two phases
 
@@ -35,12 +35,15 @@ curl http://localhost:8080/health
 |---|---|---|---|---|
 | `jina-embeddings-v5-text-nano` | first demo, OpenAI replacement | 239M | ~2GB | yes |
 | `jina-embeddings-v5-text-small` | production multilingual | 677M | ~3GB | yes |
-| `jina-embeddings-v5-omni-nano` | multimodal RAG on a smaller GPU | 1.04B | ~5GB | yes |
-| `jina-embeddings-v5-omni-small` | multimodal RAG | 1.74B | ~8GB | yes |
+| `jina-embeddings-v5.1-omni-nano` | multimodal RAG on a smaller GPU | 1.22B | ~5GB | yes |
+| `jina-embeddings-v5.1-omni-small` | multimodal RAG | 2.13B | ~8GB | yes |
+| `jina-embeddings-v5-omni-nano` | previous multimodal generation | 1.04B | ~5GB | yes |
+| `jina-embeddings-v5-omni-small` | previous multimodal generation | 1.74B | ~8GB | yes |
 | `jina-reranker-v3.5` | top-K reranking, 131K context | 0.6B | ~3GB | yes |
 | `jina-reranker-v3` | top-K reranking, lighter host RAM on `:cpu` | 597M | ~3GB | yes |
 | `jina-clip-v2` | image + text search | 865M | ~4GB | yes |
 | `jina-ocr-v1` | page image to Markdown (render PDF pages to images first); GPU only, served on vLLM | 3.4B | ~24GB | yes (`:gpu` only) |
+| `jina-decision-v1` | closed choice / yes-no / score decisions; GPU only, served on vLLM | 25.2B | ~24GB | yes (`:gpu` only) |
 | `jina-embeddings-v3` | in maintenance; new deployments should prefer `jina-embeddings-v5-text-small` ([Lifecycle](Product-And-Model-Lifecycle#current-lifecycle-status)) | 570M | ~3GB | yes |
 
 Full table: [Model Catalog](Model-Catalog).
@@ -57,9 +60,10 @@ Full table: [Model Catalog](Model-Catalog).
 | Reranker | `POST /v1/rerank`, `POST /v2/rerank` | `{"query":"...","documents":["...","..."],"top_n":2}` |
 | Reader / VLM | `POST /v1/chat/completions` | `{"messages":[{"role":"user","content":"hi"}]}` |
 | OCR | `POST /v1/chat/completions` | `{"messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":"data:image/png;base64,..."}},{"type":"text","text":"Transcribe the provided document image into a clean Markdown format, preserving the natural reading order."}]}],"stream":true}` |
+| Decision | `POST /v1/decisions`, `POST /v1/systemone` | `{"state":"...","questions":{"blocked":{"type":"noul","instructions":"Is the customer blocked?"}}}` |
 | Health | `GET /health` | (returns model + device + schemas) |
 
-## Tasks (v5)
+## Tasks (v5 / v5.1)
 
 `retrieval.query`, `retrieval.passage`, `text-matching` (default), `classification`, `clustering`. Pass via `task` field; any other value returns HTTP 400. Different task = different vector.
 
@@ -83,6 +87,7 @@ Which model is under which license: the License column of the [Model Catalog](Mo
 - Above that, or low-latency → L4 (24 GB VRAM, handles any single model)
 - More than one L4 can serve → multiple replicas behind an LB, or a larger GPU such as an A100; plan from [Throughput math](Sizing-And-Hardware#throughput-math)
 - `jina-ocr-v1` → GPU only, 24 GB or more (an L4), run with `--shm-size=2g`; see [Sizing & Hardware -> Document OCR](Sizing-And-Hardware#document-ocr-jina-ocr-v1)
+- `jina-decision-v1` → GPU only, 24 GB or more (an L4), run with `--shm-size=2g`; see [Sizing & Hardware -> Decision model](Sizing-And-Hardware#decision-model-jina-decision-v1)
 
 ## Pre-flight checklist
 

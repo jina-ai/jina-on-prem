@@ -111,7 +111,7 @@ OpenAI SDK with base_url=...]
     OK --> B[Hook up Elasticsearch
 inference service]
     OK --> C[Try a bigger model
-v5-text-small or v5-omni]
+v5-text-small or v5.1-omni]
     OK --> D[Add a reranker
 jina-reranker-v3.5]
     OK --> E[Bundle your own

@@ -40,6 +40,8 @@ SPEC = spec_for(settings.model_id)
 MULTIMODAL_MODEL_IDS = {
     "jina-embeddings-v5-omni-small",
     "jina-embeddings-v5-omni-nano",
+    "jina-embeddings-v5.1-omni-small",
+    "jina-embeddings-v5.1-omni-nano",
     "jina-embeddings-v4",
     "jina-clip-v2",
     "jina-clip-v1",
@@ -197,6 +199,19 @@ def _require_rerank() -> Family:
         # The old code reached this by calling .predict() on something that is
         # not a CrossEncoder and catching the AttributeError.
         raise BadRequest("Loaded model does not support reranking")
+    return _family
+
+
+def require_decision_model() -> Family:
+    """Public because `/v1/decisions` rejects a non-decision image before it
+    validates the request body."""
+    if _family is None:
+        raise ModelNotLoaded("Model not loaded")
+    if _family.verb != "decide":
+        raise BadRequest(
+            f"Model '{settings.short_model_id}' is a {_family.kind} model. "
+            f"Use POST {_family.endpoint} instead."
+        )
     return _family
 
 
@@ -774,6 +789,27 @@ def _clip(text: str, max_tokens: int) -> str:
     if len(ids) <= max_tokens:
         return text
     return encoder.decode(ids[:max_tokens], skip_special_tokens=True)
+
+
+def decide(request: dict) -> tuple[dict, int, int]:
+    """Run one decision request. Returns (answers, input_tokens, output_tokens)."""
+    family = require_decision_model()
+    start = time.perf_counter()
+    try:
+        with _MODEL_LOCK:
+            answers, input_tokens, output_tokens = family.decide(request)
+    except ValueError as exc:
+        # The model is the authority on what a valid question is; its message
+        # is the caller's mistake rather than a 500.
+        raise BadRequest(str(exc), field="questions") from exc
+    elapsed = time.perf_counter() - start
+
+    telemetry.record(input_tokens, elapsed)
+    logger.info(
+        f"Decided {len(answers)} questions | {input_tokens} tokens | "
+        f"{elapsed * 1000:.0f}ms"
+    )
+    return answers, input_tokens, output_tokens
 
 
 def generate(

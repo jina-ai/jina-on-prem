@@ -31,8 +31,25 @@ def architectures(model_id: str) -> dict:
 
 
 def snapshot_dir(hf_repo: str) -> str:
+    """The baked snapshot directory, from the cache refs the downloader writes.
+
+    Resolved from refs/main rather than snapshot_download(local_files_only=True):
+    huggingface_hub 2 raises IncompleteSnapshotError when a repo's tree lists a
+    file the downloader deliberately skipped (README, .gitattributes), even
+    though every weight and code file the model loads is present.
+    """
+    import os
+    from pathlib import Path
+
     from huggingface_hub import snapshot_download
 
+    home = os.environ.get("HF_HOME") or "/model_cache"
+    folder = Path(home) / "hub" / f"models--{hf_repo.replace('/', '--')}"
+    ref = folder / "refs" / "main"
+    if ref.is_file():
+        snapshot = folder / "snapshots" / ref.read_text().strip()
+        if snapshot.is_dir():
+            return str(snapshot)
     return snapshot_download(hf_repo, local_files_only=True)
 
 
