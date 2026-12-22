@@ -14,6 +14,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import socket
 import sys
 import tempfile
@@ -309,3 +310,159 @@ class DeploymentManifestTests(unittest.TestCase):
         self.assertIn("securityContext", c)
         probes = c.get("startupProbe") or {}
         self.assertTrue(probes, "liveness/readiness share /health; no startupProbe for slow model loads")
+
+
+def markdown_table_rows(path):
+    """Yield (model id, row dict) from markdown tables with Params and VRAM columns."""
+    header = None
+    for line in path.read_text().splitlines():
+        if line.startswith("|") and "Params" in line and "VRAM" in line:
+            header = [c.strip() for c in line.strip("|").split("|")]
+            continue
+        if header is None:
+            continue
+        if not line.startswith("|"):
+            header = None
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) != len(header):
+            continue
+        model = re.match(r"`([^`]+)`", cells[0])
+        if model:
+            yield model.group(1), dict(zip(header, cells))
+
+
+class CatalogAndDocsContractTests(unittest.TestCase):
+    def test_decision_catalog_is_nvfp4_and_32k(self):
+        m = next(x for x in catalog_models() if x["id"] == "jina-decision-v1")
+        self.assertEqual(m["hf_repo"], "jinaai/jina-decision-v1-nvfp4")
+        engine = m["vllm"]["engine"]
+        self.assertEqual(engine["max_model_len"], 32768)
+        self.assertEqual(engine["max_num_seqs"], 8)
+        self.assertIs(engine["enforce_eager"], True)
+        self.assertAlmostEqual(engine["gpu_memory_utilization"], 0.94)
+
+    def test_vllm_models_are_gpu_only(self):
+        for m in catalog_models():
+            if m["runtime"].startswith("vllm_"):
+                with self.subTest(model=m["id"]):
+                    self.assertEqual(set((m.get("prebuilt_versions") or {}).keys()), {"gpu"})
+
+    def test_catalog_invariants(self):
+        import families
+        ids, repos = set(), set()
+        for m in catalog_models():
+            with self.subTest(model=m["id"]):
+                self.assertNotIn(m["id"], ids)
+                self.assertNotIn(m["hf_repo"], repos)
+                ids.add(m["id"])
+                repos.add(m["hf_repo"])
+                self.assertRegex(m.get("revision", ""), r"^[0-9a-f]{40}$")
+                fam = families.family_for(catalog.spec_for(m["id"]))
+                self.assertEqual(m["api_endpoint"], fam.endpoint)
+                dims = m.get("matryoshka_dims")
+                if dims:
+                    self.assertEqual(sorted(dims), dims)
+                    self.assertEqual(dims[-1], m["output_dim"])
+                if m.get("pdf"):
+                    self.assertEqual(set(m["pdf"]), {"dpi", "max_pages", "max_bytes", "max_decoded_bytes"})
+
+    def test_v51_release_metadata(self):
+        models = {m["id"]: m for m in catalog_models()}
+        for mid in ("jina-embeddings-v5.1-omni-small", "jina-embeddings-v5.1-omni-nano"):
+            with self.subTest(model=mid):
+                self.assertEqual(models[mid]["paper"], "https://arxiv.org/abs/2612.31221")
+        self.assertIn(768, models["jina-embeddings-v5.1-omni-small"]["matryoshka_dims"])
+        self.assertIn(768, models["jina-embeddings-v5-omni-small"]["matryoshka_dims"])
+
+    def test_model_catalog_table_matches_catalog(self):
+        by_id = {m["id"]: m for m in catalog_models()}
+        rows = dict(markdown_table_rows(REPO / "docs" / "Model-Catalog.md"))
+        self.assertEqual(set(rows), set(by_id))
+        for mid, row in rows.items():
+            m = by_id[mid]
+            with self.subTest(model=mid):
+                self.assertEqual(row["Params"], m["parameters"])
+                self.assertEqual(row["VRAM"], f"~{m['vram_gb']}GB")
+                self.assertEqual(row["Modality"], m["modality"])
+                self.assertEqual(row["License"], m["license"])
+                self.assertEqual(row["License category"], f"`{m['license_category']}`")
+                if mid == "jina-decision-v1":
+                    self.assertEqual(row["Context"], "32K per question (256K native)")
+                else:
+                    ctx = m["context"]
+                    expected = f"{ctx // 1024}K" if ctx >= 1024 and ctx % 1024 == 0 else str(ctx)
+                    self.assertEqual(row["Context"], expected)
+                dim, md = m.get("output_dim"), m.get("matryoshka_dims")
+                if dim is None:
+                    expected_out = "-"
+                elif md:
+                    expected_out = f"{dim} (matryoshka: {min(md)}-{max(md)})"
+                else:
+                    expected_out = str(dim)
+                self.assertEqual(row["Output"], expected_out)
+                for variant in (m.get("prebuilt_versions") or {}):
+                    self.assertIn(f"[{variant}]", row["Prebuilt"])
+
+    def test_readme_and_cheatsheet_headline_tables_match_catalog(self):
+        by_id = {m["id"]: m for m in catalog_models()}
+        for rel in ("README.md", "docs/Cheat-Sheet.md"):
+            rows = list(markdown_table_rows(REPO / rel))
+            self.assertTrue(rows, f"no headline table found in {rel}")
+            for mid, row in rows:
+                with self.subTest(file=rel, model=mid):
+                    self.assertIn(mid, by_id)
+                    m = by_id[mid]
+                    self.assertEqual(row["Params"], m["parameters"])
+                    self.assertEqual(row["VRAM"], f"~{m['vram_gb']}GB")
+
+    def test_stale_decision_drift_claims_are_gone(self):
+        for rel in ("README.md", "docs/FAQ.md", "docs/API-Reference.md"):
+            text = (REPO / rel).read_text()
+            with self.subTest(file=rel):
+                for stale in ("about 0.02", "0.2 under load", "sampled numerical model"):
+                    self.assertNotIn(stale, text)
+                for current in ("0.03", "0.40", "prefer `choice` over `noul`"):
+                    self.assertIn(current, text)
+
+    def test_security_doc_does_not_claim_text_only_models_fetch(self):
+        text = (REPO / "docs" / "Security-And-Hardening.md").read_text()
+        self.assertNotIn("can still fetch", text)
+        self.assertNotIn("text-only models still parse", text)
+        self.assertIn("before it decodes or fetches", text)
+
+    def test_document_extraction_scope_and_cloud_connect(self):
+        for rel in ("docs/FAQ.md", "docs/Elasticsearch-Integration.md"):
+            text = (REPO / rel).read_text()
+            with self.subTest(file=rel):
+                for needle in ("document_extraction", "jina-ocr-v1", "Cloud Connect", "air-gapped"):
+                    self.assertIn(needle, text)
+
+    def test_v51_compatibility_and_parameter_clarification(self):
+        faq = (REPO / "docs" / "FAQ.md").read_text()
+        self.assertIn("share the vector space", faq)
+        self.assertIn("1.56B", faq)
+        self.assertIn("0.95B", faq)
+
+
+class AirgapProbeTests(unittest.TestCase):
+    def _branch(self):
+        text = (REPO / "verify-offline.sh").read_text()
+        return text, text.split('if endpoint == "/v1/embeddings":', 1)[1].split("elif endpoint", 1)[0]
+
+    def test_media_probes_are_gated_by_omni(self):
+        _, branch = self._branch()
+        self.assertIn('if "omni" in', branch)
+        gate = branch.index('if "omni" in')
+        self.assertLess(gate, branch.index('probes["audio"]'))
+        self.assertLess(gate, branch.index('probes["pdf"]'))
+
+    def test_probe_asserts_cuda_when_gpu_requested(self):
+        text, _ = self._branch()
+        self.assertIn('-e VERIFY_GPU="${GPU:-0}"', text)
+        self.assertIn('health.get("device") != "cuda"', text)
+
+    def test_probe_covers_every_catalog_endpoint(self):
+        text, _ = self._branch()
+        branches = set(re.findall(r'(?:if|elif) endpoint == "([^"]+)"', text))
+        self.assertEqual(branches, {m["api_endpoint"] for m in catalog_models()})

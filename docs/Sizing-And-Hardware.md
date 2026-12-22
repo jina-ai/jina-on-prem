@@ -32,12 +32,12 @@ As a rough guide, under 10 QPS sustained CPU is fine and cheaper; above 10 QPS o
 | Linux x86_64 with Docker 24+ | Supported; all prebuilt images are `linux/amd64` |
 | CPU images | Any x86_64 Linux host |
 | NVIDIA L4, A10G, A100, H100, RTX PRO 6000 | Supported GPU targets, subject to the image's CUDA label and driver; OCR throughput on H100 has not been measured on-prem |
-| NVIDIA DGX Spark / GB10, Grace, other ARM64 GPU hosts | Not supported by prebuilt images; build a native arm64 image with a Blackwell-capable CUDA and PyTorch stack after validation |
+| NVIDIA DGX Spark / GB10, Grace, other ARM64 GPU hosts | Not supported by prebuilt images; an arm64 GPU build needs a Blackwell-capable CUDA and PyTorch stack validated for the card. The CLI `bundle` path targets x86_64 |
 | Docker Compose, Kubernetes | Supported; sample manifests in the repo; Kubernetes needs the NVIDIA device plugin |
 | Podman / OpenShift | The image is a normal OCI image; rootless Podman needs CDI (`--device nvidia.com/gpu=all`) instead of Docker's `--gpus all`, and OpenShift needs an SCC that permits UID 65532 and writable `/tmp` |
 | Offline registry | Tag and push the loaded `jina/<model>:<runtime>` image to your internal registry with `skopeo copy docker-daemon:... docker://...` or `docker push` |
 
-Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels; the vLLM images carry CUDA 13.2 in their `ai.jina.cuda.version` label. A driver older than the label falls back to CPU on Transformers images, while the vLLM images fail because they have no CPU path.
+Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels; the vLLM images carry their own CUDA version in the same `ai.jina.cuda.version` label (`jina-ocr-v1:gpu` reports 12.9, `jina-decision-v1:gpu` 13.2). A driver older than the label falls back to CPU on Transformers images, while the vLLM images fail because they have no CPU path.
 
 ## Per-model VRAM and recommended GPU
 
@@ -47,11 +47,11 @@ Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels; the vLLM images carry CUDA
 | jina-embeddings-v5.1-omni-nano | 5 GB | T4 / L4 | multimodal |
 | jina-decision-v1 | 24 GB | L4 (minimum); larger cards for concurrency | GPU only; see [Decision model](#decision-model-jina-decision-v1) |
 | jina-ocr-v1 | 24 GB | L4 (minimum); A100 / RTX PRO 6000 for volume; H100 not yet measured | GPU only; see [Document OCR](#document-ocr-jina-ocr-v1) |
-| jina-reranker-v3.5 | 3 GB | L4 | 131K context |
+| jina-reranker-v3.5 | 3 GB | L4 | 128K context |
 | jina-embeddings-v5-omni-small | 8 GB | L4 / A10G / A100 | multimodal |
 | jina-embeddings-v5-text-small | 3 GB | L4 / A10G | T4 OK with smaller batches |
 | jina-embeddings-v5-text-nano | 2 GB | T4 / L4 | CPU also fine |
-| jina-reranker-v3 | 3 GB | L4 | 131K context |
+| jina-reranker-v3 | 3 GB | L4 | 128K context |
 | jina-code-embeddings-1.5b | 4 GB | L4 | |
 | jina-embeddings-v4 | 10 GB | A10G / A100 | multimodal, 32K |
 | ReaderLM-v2 | 4 GB | L4 | 512K context, plan for bigger batches |
@@ -94,8 +94,9 @@ The decision model is served on an in-process vLLM engine from the NVFP4 checkpo
 - **It claims the GPU.** vLLM pre-allocates most of the card at startup; lower `JINA_GPU_MEMORY_FRACTION` to share the GPU with another container.
 - **Cold start is minutes.** The image loads a 17.5 GB NVFP4 checkpoint and runs vLLM eager, with no torch.compile or CUDA graphs, before `/health` reports ready. Size orchestrator probes for it.
 - **It needs shared memory.** Run with `--shm-size=2g`; all shipped compose files and the Kubernetes manifest set it.
+- **Probabilities drift slightly between calls.** The NVFP4 checkpoint is W4A4 and vLLM's default kernels sum in batch-dependent order, so repeated identical requests are not bit-identical: the hosted stack measured a median change of 0.03, more than 0.1 in 14% of pairs, up to 0.40, and cross-boot flips of 2.5% choice, 2.0% noul and 5.8% score (0.4%, 0.7% and 0% on fp16). Prefer `choice` over `noul`; vLLM batch-invariant mode is bit-identical but adds 36-52% median latency at low concurrency and is not enabled.
 
-On one L4, warmed and one request at a time, the three-question example in the [API Reference](API-Reference#decision-models-jina-decision-v1) returns in 0.8 s, and a 255-option choice plus a 10-level score returns in 2.2 s. The engine runs eager to fit the 24 GB card.
+On one L4, warmed and one request at a time, the three-question example in the [API Reference](API-Reference#decision-model-jina-decision-v1) returns in 0.8 s, and a 255-option choice plus a 10-level score returns in 2.2 s. The engine runs eager to fit the 24 GB card.
 
 ## Reranker host memory
 
@@ -141,12 +142,14 @@ Exact sizes change with every release, because the base image and the wheels do,
 | | `:cpu` | `:gpu` |
 |---|---|---|
 | `jina-embeddings-v5-text-*`, `jina-reranker-v3`, `jina-reranker-v3.5` | under 2 GB | 4-6 GB |
-| Every other model, except the two below | under 7 GB | under 10 GB |
+| Other embeddings, rerankers, ColBERT, readers, `jina-clip-v1` | under 7 GB | under 10 GB |
 | `jina-clip-v2`, `ReaderLM-v2` | roughly 15 GB | roughly 18 GB |
+| `jina-ocr-v1` | - | 17.37 GB |
+| `jina-decision-v1` | - | 26.80 GB |
 
 `:gpu-opt` is the `:gpu` image with the batcher enabled, byte for byte the same size.
 
-A GPU image is the CPU image plus the CUDA runtime, a fixed few GB on every one, so picking a smaller model saves far less on GPU than on CPU. `jina-clip-v2` and `ReaderLM-v2` are the outliers on both runtimes because their Hugging Face repositories include large ONNX exports that the downloader bakes in; the PyTorch weights themselves are much smaller. `jina-ocr-v1` and `jina-decision-v1` have `:gpu` images only, in a larger class again, because they carry vLLM's own CUDA stack and the decision checkpoint is 17.5 GB.
+A GPU image is the CPU image plus the CUDA runtime, a fixed few GB on every one, so picking a smaller model saves far less on GPU than on CPU. `jina-clip-v2` and `ReaderLM-v2` are the outliers on both runtimes because their Hugging Face repositories include large ONNX exports that the downloader bakes in; the PyTorch weights themselves are much smaller. `jina-ocr-v1` and `jina-decision-v1` have `:gpu` images only and are larger again (17.37 GB and 26.80 GB compressed layers on the published tags), because they carry vLLM's own CUDA stack and the decision checkpoint is 17.5 GB.
 
 ## Ask for `base64` embeddings
 
@@ -223,6 +226,7 @@ The two images return the same vectors. Same corpus, same GPU, one image after t
 
 | Model | min cosine | max per-dimension delta |
 |---|---|---|
+| `jina-embeddings-v5.1-omni-small`, `jina-embeddings-v5.1-omni-nano` | 1.0 | 0 |
 | `jina-embeddings-v5-text-nano`, `-text-small`, `-omni-nano`, `-omni-small` | 1.0 | 0 |
 | `jina-embeddings-v3`, `jina-embeddings-v4`, `jina-clip-v1`, `jina-clip-v2` | 1.0 | 0 |
 | `jina-embeddings-v2-base-en` | 0.99999983 | 7.3e-05 |
@@ -242,7 +246,7 @@ Tuning, if the defaults do not fit: `JINA_BATCH_TOKENS` (token budget per batch)
 
 ## Deployment topologies
 
-![Deployment topologies](images/deployment-topologies.svg)
+![Deployment topologies](images/deployment-topologies-v2.svg)
 
 Three common placements:
 
@@ -253,7 +257,7 @@ Three common placements:
 
 ## Redundancy
 
-The three patterns above in [Deployment topologies](#deployment-topologies) cover this section.
+The placement and redundancy patterns in [Deployment topologies](#deployment-topologies) cover this section.
 
 - **Single host** is fine for POC, dev, internal tools. No redundancy.
 - **Active-active** with two hosts behind any layer-4 (TCP) load balancer. Models are stateless so any request can go to any replica. Use this for production. Maintain spare image tarballs on disk so you can rebuild a host without rebundling.
@@ -269,6 +273,7 @@ for n in node-1 node-2 node-3; do
   docker save jina/jina-embeddings-v5-text-small:gpu | ssh $n "sudo ctr -n k8s.io images import -"
 done
 
+# Edit the nodeSelector to match your GPU nodes (the sample has GKE's NVIDIA-L4 label), or remove it for a CPU image.
 kubectl apply -f k8s/jina-on-prem.yaml
 kubectl -n jina-on-prem rollout status deployment/jina-embed
 kubectl -n jina-on-prem port-forward svc/jina-embed 8080:8080

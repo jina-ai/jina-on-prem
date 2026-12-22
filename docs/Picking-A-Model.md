@@ -20,7 +20,7 @@ flowchart TD
 
     A --> E{Reranking?}
     E -- top quality --> R1[jina-reranker-v3.5
-0.6B, ~3GB VRAM, 131K context]
+0.6B, ~3GB VRAM, 128K context]
     E -- RAM-limited CPU host --> R3[jina-reranker-v3
 597M, ~3GB VRAM]
     E -- fastest --> R2[jina-reranker-v1-turbo-en

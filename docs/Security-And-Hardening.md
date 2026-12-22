@@ -49,7 +49,7 @@ A **multimodal** model accepts an image, audio or video input, and that input ma
 
 What constrains it:
 
-- **A text-only model can still fetch.** The URL is read while the request is parsed, and the Jina and Gemini schemas parse media before checking whether the model accepts it, while the OpenAI chat route checks first. A text-only model can therefore fetch a URL and then reject the request with a 400. The limits below apply on every model, and the network policy below decides whether the fetch can reach anything.
+- **Text-only models refuse before fetching.** Every schema checks that the model accepts media before it decodes or fetches an input, so a media request to a text-only model returns 400 without opening a connection. Only a multimodal model fetches an `http(s)` media URL carried in a request, under the limits below.
 - **Only `http` and `https`.** A `file:`, `gs:`, `s3:` or any other scheme is rejected with a 400, and a redirect to one of them is rejected too, because the redirect handler re-checks the scheme rather than trusting the first URL.
 - **10 MB per input, unless the model's catalog entry sets `max_media_bytes`, plus a fetch timeout and a redirect limit**, the constants at the top of `server/media.py`. A large or slow URL fails the request instead of holding the worker.
 - **Your network decides whether it resolves.** With `--network none`, or with an egress policy, the fetch simply fails and the request returns an error.
@@ -99,7 +99,7 @@ Images use current Wolfi and distroless bases, with the vLLM release image as th
 | Authenticate at that proxy or gateway | Same reason |
 | Run with `--read-only`, `--cap-drop ALL` | Nothing needs a writable filesystem or extra capabilities, and the image already runs as a non-root user |
 | Pin the image by digest or `-<sha>` tag | `:cpu` and `:gpu` move when a new build is published |
-| Restrict container egress at the network layer | Makes the media-URL path unusable and proves the air gap; text-only models still parse request-carried URLs on the Jina and Gemini schemas, so egress policy is the hard boundary |
+| Restrict container egress at the network layer | Makes the request-carried media-URL path unusable and proves the air gap; text-only models refuse media before fetching |
 | Scan the image on arrival | It is a normal OCI image; your existing scanner applies |
 
 ## Next

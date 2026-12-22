@@ -37,7 +37,7 @@ curl http://localhost:8080/health
 | `jina-embeddings-v5.1-omni-nano` | multimodal RAG on a smaller GPU | 1.22B | ~5GB | yes |
 | `jina-decision-v1` | closed choice / yes-no / score decisions; experimental, not sold commercially; GPU only, served on vLLM | 25.2B | ~24GB | yes (`:gpu` only) |
 | `jina-ocr-v1` | page image to Markdown (render PDF pages to images first); GPU only, served on vLLM | 3.4B | ~24GB | yes (`:gpu` only) |
-| `jina-reranker-v3.5` | top-K reranking, 131K context | 0.6B | ~3GB | yes |
+| `jina-reranker-v3.5` | top-K reranking, 128K context | 0.6B | ~3GB | yes |
 | `jina-embeddings-v5-omni-small` | previous multimodal generation | 1.74B | ~8GB | yes |
 | `jina-embeddings-v5-omni-nano` | previous multimodal generation | 1.04B | ~5GB | yes |
 | `jina-embeddings-v5-text-small` | production multilingual | 677M | ~3GB | yes |

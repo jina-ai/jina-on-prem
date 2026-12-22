@@ -32,7 +32,7 @@ drop-in]:::rec
 text and image]:::rec
     S5 --> M5[jina-code-embeddings-1.5b]:::rec
     S6 --> M6[jina-reranker-v3.5
-131K context]:::rec
+128K context]:::rec
     S7 --> M7[jina-ocr-v1
 then an embedding model]:::rec
 ```
@@ -137,7 +137,7 @@ An `http(s)` image URL is also accepted and fetched by the server, but in an air
 
 **Situation**: already has a retrieval pipeline (BM25 or any embedding model), wants to add a strong reranker.
 
-**Use**: `jina-reranker-v3.5` (131K context, multilingual, top-quality).
+**Use**: `jina-reranker-v3.5` (128K context, multilingual, top-quality).
 
 **Hardware**: ~3GB VRAM on the `:gpu` image. The `:cpu` image is bounded by host RAM rather than by top-K alone, because the whole request goes through one forward pass - size it from your largest request using [Reranker host memory](Sizing-And-Hardware#reranker-host-memory).
 
@@ -153,7 +153,7 @@ curl http://rerank-host:8080/v1/rerank \
   }'
 ```
 
-The 131K context is shared by the whole request, the query plus every document, so long documents (full pages, transcripts) fit without chunking only as long as the request as a whole does; see [Reranker host memory](Sizing-And-Hardware#reranker-host-memory).
+The 128K context is shared by the whole request, the query plus every document, so long documents (full pages, transcripts) fit without chunking only as long as the request as a whole does; see [Reranker host memory](Sizing-And-Hardware#reranker-host-memory).
 
 ## Scenario G - Hospital with HIPAA + sovereign data
 

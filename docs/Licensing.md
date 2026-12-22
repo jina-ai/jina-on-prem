@@ -15,7 +15,7 @@ By default the key never blocks a deployment. It only reports unless you set `JI
 - [Issue and deploy a key](#issue-and-deploy-a-key)
 - [Reason codes](#reason-codes)
 - [Renewing a key](#renewing-a-key)
-- [What it can and cannot do](#what-it-can-and-cannot-do)
+- [Capabilities and limits](#capabilities-and-limits)
 - [For a security review](#for-a-security-review)
 - [Environment variables](#environment-variables)
 - [FAQ](#faq)
@@ -29,7 +29,7 @@ By default the key never blocks a deployment. It only reports unless you set `JI
 
 There are two ways to get one. Elastic customers receive a key from Elastic, tied to their purchase. Anyone can also mint a key with the `keygen` command in this repo, for example for a trial or for internal tracking. Both validate the same way. The key category `decision` exists for `jina-decision-v1`, which is experimental and not sold commercially.
 
-What it is not: it is not DRM, not a kill switch, and not the thing that grants usage rights. Those distinctions matter for a security review and are spelled out in [What it can and cannot do](#what-it-can-and-cannot-do).
+What it is not: it is not DRM, not a kill switch, and not the thing that grants usage rights. Those distinctions matter for a security review and are spelled out in [Capabilities and limits](#capabilities-and-limits).
 
 ## The default never blocks
 
@@ -260,7 +260,7 @@ The mechanism, stated plainly, because a reviewer will ask:
 | `JINA_LICENSE_KEY` | (empty) | The key to present. Empty is fine in `warn` and `off`. |
 | `JINA_LICENSE_MODE` | `warn` | `warn` (fail-open, default), `enforce`, or `off`. |
 | `JINA_LICENSE_GRACE_DAYS` | `14` | In `enforce` only: days an expired key still works. `0` for a hard cutoff. |
-| `JINA_LICENSE_SECRET` | public constant | HMAC signing secret. The CLI has no build-arg pass-through; either build with `docker build --build-arg LICENSE_SECRET=...` or pass `-e JINA_LICENSE_SECRET=...` at runtime with a matching `keygen --secret`. Changing it invalidates every key signed with the old value, so coordinate the change across images and keys. |
+| `JINA_LICENSE_SECRET` | public constant | HMAC signing secret. Pass `-e JINA_LICENSE_SECRET=...` at runtime with a matching `keygen --secret`; the CLI has no build-arg pass-through. Changing it invalidates every key signed with the old value, so coordinate the change across images and keys. |
 | `JINA_LICENSE_ENFORCE` | (unset) | Alias, read only when `JINA_LICENSE_MODE` is unset: `0` means `off`, `1` means `enforce`. Prefer `JINA_LICENSE_MODE`. |
 
 ## FAQ

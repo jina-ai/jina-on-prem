@@ -1,4 +1,4 @@
-How the pieces fit together, for engineers integrating or debugging jina-on-prem.
+The container, its layers and the deployment flow for engineers integrating or debugging jina-on-prem.
 
 ![container layers](images/architecture-layers.svg)
 

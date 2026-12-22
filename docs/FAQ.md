@@ -6,7 +6,7 @@ Common questions with short answers.
 Commercial production use of most models needs one. Every catalog model is CC-BY-NC-4.0 except `jina-embeddings-v4` under the Qwen Research License and the Apache-2.0 models: the v2 text embeddings, `jina-embedding-b-en-v1`, `jina-clip-v1`, `jina-colbert-v1-en` and the v1 rerankers. CC-BY-NC-4.0 forbids commercial use without a license. Contact [Elastic sales](https://www.elastic.co/contact). The License column of the [Model Catalog](Model-Catalog) is authoritative.
 
 **Can I evaluate without a commercial license?**
-Yes. Any catalog model, including CC-BY-NC-4.0 models, may be downloaded and evaluated for internal, non-commercial testing from this repo or Hugging Face. Commercial or production use needs an Elastic commercial license. The Apache-2.0 models above are also free for commercial use. The deployment workflow is identical for every model.
+Yes. Any catalog model, including CC-BY-NC-4.0 models, may be downloaded and evaluated for internal, non-commercial testing from this repo or Hugging Face. Commercial or production use needs an Elastic commercial license. The Apache-2.0 models above are also free for commercial use. The deployment workflow is identical for every model except that the vLLM-served `jina-ocr-v1` and `jina-decision-v1` are GPU only.
 
 **Is Jina On-Prem included in my Elastic Enterprise subscription?**
 No. It is a separate commercial license with its own entitlement and pricing. Contact [Elastic sales](https://www.elastic.co/contact).
@@ -29,7 +29,7 @@ No. Internet is only needed during bundling, to download model weights and build
 No, but throughput is much lower on CPU. `jina-ocr-v1` and `jina-decision-v1` are GPU only. See [Sizing and Hardware](Sizing-And-Hardware).
 
 **Which platforms and GPUs are supported?**
-Prebuilt images are `linux/amd64` and run on Linux hosts with Docker 24+. CPU images run on any x86_64 Linux host. GPU images cover NVIDIA Ampere, Ada and Hopper cards such as L4, A10G, A100, H100 and RTX PRO 6000, subject to the driver version in the image's `ai.jina.cuda.version` label. The two vLLM images ship CUDA 13.2, so check the driver requirement before deploying them. ARM64 hosts, including NVIDIA DGX Spark / GB10 and Grace servers, are not supported by the prebuilt GPU images: they are amd64 only, and QEMU emulation cannot use an NVIDIA GPU. Build a native arm64 image for those hosts after validating the CUDA and PyTorch stack. See [Sizing and Hardware -> Supported platforms](Sizing-And-Hardware#supported-platforms).
+Prebuilt images are `linux/amd64` and run on Linux hosts with Docker 24+. CPU images run on any x86_64 Linux host. GPU images cover NVIDIA Ampere, Ada, Hopper and Blackwell cards such as L4, A10G, A100, H100 and RTX PRO 6000, subject to the driver version in the image's `ai.jina.cuda.version` label. The vLLM images carry their own CUDA version in that label (`jina-ocr-v1:gpu` reports 12.9, `jina-decision-v1:gpu` 13.2). ARM64 hosts, including NVIDIA DGX Spark / GB10 and Grace servers, are not supported by the prebuilt GPU images: they are amd64 only, and QEMU emulation cannot use an NVIDIA GPU. Building a native arm64 GPU image requires an arm64 CUDA and PyTorch stack validated for the card; the CLI's `bundle` path targets x86_64. See [Sizing and Hardware -> Supported platforms](Sizing-And-Hardware#supported-platforms).
 
 **Can I run multiple models on the same host?**
 Yes. Each model is a separate container on its own port. One L4 (24 GB) comfortably holds two models that need about 3 GB each. `jina-ocr-v1` and `jina-decision-v1` pre-allocate most of a 24 GB card; lower `JINA_GPU_MEMORY_FRACTION` to share the GPU with another container.
@@ -38,7 +38,7 @@ Yes. Each model is a separate container on its own port. One L4 (24 GB) comforta
 Yes. It is a stateless container with one HTTP port. A sample manifest with probes, security context and `/dev/shm` is in [`k8s/jina-on-prem.yaml`](https://github.com/jina-ai/jina-on-prem/blob/main/k8s/jina-on-prem.yaml).
 
 **Can I run it on Apple Silicon?**
-Only for development. Prebuilt images are `linux/amd64`; a CPU image runs under `--platform linux/amd64` emulation, slowly. For native arm64 development, `python jina-on-prem.py serve` works with the model's catalog dependency pins, but default bf16 is slower than emulated fp16 on Apple GPUs in current PyTorch builds. `JINA_CPU_AUTOCAST=off` or `JINA_DTYPE=float32` uses more memory and is faster; measure on your machine. Mac is not a supported production deployment target.
+Only for development. Prebuilt images are `linux/amd64`; a CPU image runs under `--platform linux/amd64` emulation, slowly. For native arm64 development, `python jina-on-prem.py serve` works with the model's catalog dependency pins, but default bf16 is slower than emulated fp16 on Apple GPUs in current PyTorch builds. `JINA_CPU_AUTOCAST=off` or `JINA_DTYPE=float32` uses more memory and is faster; measure on your machine. On an M3 Pro over 15 images, native arm64 bf16 took 573.11 s against 276.57 s for amd64 emulation, and `JINA_DTYPE=float32` took 73.69 s at 4.83 GiB peak against 1.32 GiB. Mac is not a supported production deployment target.
 
 **Will it work with our load balancer or WAF?**
 Yes. It serves plain HTTP/JSON. Add TLS, authentication headers and IP allow-lists at the load balancer.
@@ -55,7 +55,7 @@ Yes. `POST /v1/embeddings` accepts and returns the OpenAI schema. Drop in with `
 Yes for text embeddings and rerankers: register embeddings as `service: openai` and rerankers as `service: cohere`. Multimodal embeddings cannot be registered through Elasticsearch's local `openai` text-embedding service today. The `jinaai` service is hosted-cloud only. See [Elasticsearch Integration -> Limits in Elasticsearch](Elasticsearch-Integration#limits-in-elasticsearch).
 
 **Can Elasticsearch `document_extraction` use an air-gapped Reader?**
-No. The `document_extraction` task type uses Jina Reader through EIS or Cloud Connect and does not accept a custom endpoint for an open-source Reader deployment. `jina-ocr-v1` is available on-premise and can be called by your application to convert page images to Markdown before indexing, but it is not wired into Elasticsearch's `document_extraction` task. `ReaderLM-v2` and `reader-lm-*` are separate HTML-to-Markdown generation models, not the Jina Reader product.
+No. The `document_extraction` task type calls Jina Reader through EIS; a self-hosted cluster with network access can reach it through Cloud Connect, but an air-gapped cluster cannot, and Elasticsearch does not accept a custom endpoint for an open-source Reader deployment. `jina-ocr-v1` is available on-premise and can be called by your application to convert page images to Markdown before indexing, but it is not wired into Elasticsearch's `document_extraction` task. `ReaderLM-v2` and `reader-lm-*` are separate HTML-to-Markdown generation models, not the Jina Reader product.
 
 **Does it work with LlamaIndex, LangChain or Haystack?**
 Yes. Any framework that accepts an OpenAI-compatible or Cohere-compatible endpoint works. Point `base_url` at the deployed host.
@@ -75,7 +75,7 @@ Build a new bundle on the connected machine, transfer it, run `docker load`, poi
 `GET /health` for liveness and readiness probes. Use your usual HTTP metrics for request rate, latency and error codes. The container has no `/metrics` endpoint, but `/health` carries a `throughput` block after it has served a request, and every inference response carries `X-Jina-Elapsed-Ms` and `X-Jina-Tok-Per-S` headers.
 
 **How do I know embeddings are deterministic across deploys?**
-The same bundle, hardware, dtype, request shape and batch composition produce the same output. Across GPU types, between `:gpu` and `:gpu-opt`, and with different batch composition, expect tiny floating-point differences; compare with cosine similarity. dtype is fp16 by default, the value of `gpu_dtype` in the catalog where set, and float32 for the v2 text models.
+The same bundle, hardware, dtype, request shape and batch composition produce the same output. Across GPU types, between `:gpu` and `:gpu-opt`, and with different batch composition, expect tiny floating-point differences; compare with cosine similarity. dtype is fp16 by default, or the catalog's `gpu_dtype` where set (the multilingual v2 text models set float32; `jina-embeddings-v2-base-en` uses the default). The listwise rerankers run bf16 on CUDA.
 
 **Can I rotate models without downtime?**
 Yes. Use blue/green at the load balancer: bring up a second container on another port, switch the target and tear down the old one.
@@ -95,7 +95,13 @@ No. Quality is baked into the frozen weights. Better quality on a task comes fro
 It returns Markdown for one page image, with tables as HTML and formulas as LaTeX. For structured extraction, pass that Markdown to an LLM or parser. Rotated pages and blank pages are known weak cases; check them in your evaluation.
 
 **Why are probabilities from `jina-decision-v1` not bit-identical between calls?**
-It is a sampled numerical model under batching; repeated calls and reordered options move probabilities by about 0.02 normally and up to about 0.2 under load. Treat differences below that as noise. Under 24 GB, the image serves 32K tokens per question rather than the 256K native context.
+No sampling is involved. vLLM's default kernels sum in an order that depends on the batch, and the NVFP4 checkpoint amplifies rounding. A repeat-variation report on the hosted stack measured a median change of 0.03, more than 0.1 for 14% of repeat pairs, and up to 0.40; across boots, NVFP4 decisions flipped for 2.5% of choice questions, 2.0% of noul and 5.8% of score (0.4%, 0.7% and 0% on fp16). Treat differences at that scale as noise and prefer `choice` over `noul`. vLLM batch-invariant mode gives bit-identical answers but adds 36-52% median latency at low concurrency and is not enabled here. Under 24 GB, the image serves 32K tokens per question rather than the 256K native context.
+
+**Are `jina-embeddings-v5.1-omni` embeddings compatible with v5 indexes?**
+For `retrieval`, text embeddings share the vector space with the same-size `jina-embeddings-v5-text` model, so an existing v5-text retrieval index can be queried with text, image, audio or video embeddings from v5.1 without reindexing. `jina-embeddings-v5.1-omni-nano` also shares its space for `clustering`; `text-matching` and `classification` differ, and on `jina-embeddings-v5.1-omni-small` only `retrieval` shares it, so re-embed for those tasks. v5.1-omni vectors are not interchangeable with v5-omni vectors. Source: Hugging Face v5.1-omni model cards.
+
+**Why do the v5.1-omni parameter counts differ from the announcement?**
+The catalog counts parameters with all four task adapters: 1.22B for nano and 2.13B for small. Merging one adapter leaves 0.95B and 1.56B, the counts rounded to 0.9B and 1.6B in the launch post. The image bundles the base repository with all four adapters.
 
 **What does "multimodal" mean on each model?**
 The v5.1 and v5 omni models accept text, image, audio, video and PDF. `jina-embeddings-v4` accepts text and image. `jina-clip-v1` and `jina-clip-v2` accept text and image. `jina-reranker-m0` accepts text and image query/document pairs. `jina-ocr-v1` accepts a page image. Other models are text only.

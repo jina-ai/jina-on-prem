@@ -16,6 +16,7 @@
         128,
         256,
         512,
+        768,
         1024
       ],
       "modality": "multimodal",
@@ -45,7 +46,7 @@
         "classify"
       ],
       "api_endpoint": "/v1/embeddings",
-      "paper": "https://arxiv.org/abs/2605.08384",
+      "paper": "https://arxiv.org/abs/2612.31221",
       "pdf": {
         "dpi": 150,
         "max_pages": 512,
@@ -120,7 +121,7 @@
         "classify"
       ],
       "api_endpoint": "/v1/embeddings",
-      "paper": "https://arxiv.org/abs/2605.08384",
+      "paper": "https://arxiv.org/abs/2612.31221",
       "pdf": {
         "dpi": 150,
         "max_pages": 512,
@@ -319,6 +320,7 @@
         128,
         256,
         512,
+        768,
         1024
       ],
       "modality": "multimodal",

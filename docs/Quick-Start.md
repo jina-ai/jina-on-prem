@@ -128,6 +128,6 @@ The errors that catch most first-time users:
 - `permission denied while trying to connect to the docker API` -> you're not in the `docker` group. [Fix](Troubleshooting#docker-permission-denied).
 - `Error response from daemon: error from registry: unauthorized` -> no image is published for that model and runtime. Check the Prebuilt column of the [Model Catalog](Model-Catalog).
 - `bind: address already in use` -> something's on port 8080. Map a different port: `-p 9090:8080`.
-- `no matching manifest for linux/arm64/v8` -> Apple Silicon Mac. Add `--platform linux/amd64` to `pull` and `run`. [Fix](Troubleshooting#no-matching-manifest-on-apple-silicon).
+- `no matching manifest for linux/arm64/v8` -> Apple Silicon Mac. Add `--platform linux/amd64` to `pull` and `run`. [Fix](Troubleshooting#no-matching-manifest-on-arm64).
 
 Full list: [Troubleshooting](Troubleshooting).

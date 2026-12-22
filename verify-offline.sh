@@ -32,7 +32,7 @@ FAILED=0
 
 # Sent to the container as a file so quoting survives docker exec.
 read -r -d '' PROBE <<'PYEOF'
-import json, sys, urllib.request, socket
+import json, os, sys, urllib.request, socket
 
 BASE = "http://127.0.0.1:8080"
 EN = ("It is a truth universally acknowledged, that a single man in possession "
@@ -58,6 +58,8 @@ health = json.load(urllib.request.urlopen(BASE + "/health", timeout=30))
 endpoint = health.get("endpoint")
 if not health.get("ready"):
     failures.append("health.ready is false")
+if os.environ.get("VERIFY_GPU") == "1" and health.get("device") != "cuda":
+    failures.append(f"device={health.get('device')!r} with GPU=1, expected 'cuda'")
 
 if endpoint == "/v1/embeddings":
     body = post(endpoint, {"input": [EN, ZH]})
@@ -109,11 +111,15 @@ if endpoint == "/v1/embeddings":
             pdf.extend(f"{off:010d} 00000 n \n".encode())
         pdf.extend(f"trailer\n<< /Size {len(pdf_objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
         pdf_b64 = base64.b64encode(bytes(pdf)).decode()
+        # Every multimodal embedding model takes images. Only the omni models
+        # take audio and PDF; v4 and clip accept images only and answer 400 for
+        # the other two, which is not an air-gap failure.
         probes = {
             "image": {"input": [{"type": "image_base64", "image_base64": {"base64": image_b64, "mime_type": "image/png"}}]},
-            "audio": {"input": [{"type": "audio_base64", "audio_base64": {"base64": audio_b64, "mime_type": "audio/wav"}}]},
-            "pdf": {"input": [{"type": "pdf_base64", "pdf_base64": {"base64": pdf_b64, "mime_type": "application/pdf"}}]},
         }
+        if "omni" in (health.get("model") or "").lower():
+            probes["audio"] = {"input": [{"type": "audio_base64", "audio_base64": {"base64": audio_b64, "mime_type": "audio/wav"}}]}
+            probes["pdf"] = {"input": [{"type": "pdf_base64", "pdf_base64": {"base64": pdf_b64, "mime_type": "application/pdf"}}]}
         for kind, payload in probes.items():
             media_body = post(endpoint, payload)
             media_data = media_body.get("data") or []
@@ -244,7 +250,7 @@ test_image() {
 
     docker rm -f "$NAME" >/dev/null 2>&1
     if ! docker run --rm -d --name "$NAME" --network none --shm-size=2g \
-            -e JINA_LICENSE_MODE=off "${GPU_ARGS[@]}" "$IMAGE" >/dev/null; then
+            -e JINA_LICENSE_MODE=off -e VERIFY_GPU="${GPU:-0}" "${GPU_ARGS[@]}" "$IMAGE" >/dev/null; then
         echo "  FAIL: container would not start" | tee -a "$LOGFILE"
         FAILED=$((FAILED + 1))
         return

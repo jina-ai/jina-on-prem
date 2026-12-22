@@ -99,6 +99,8 @@ Supported: embeddings (v5.1, v5, v4, v3, v2, v1, code), rerankers, readers, docu
 | `jina-clip-v2` | embedding | multimodal | 865M | ~4GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-clip-v2) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-clip-v2) |
 | `jina-embeddings-v3` | embedding | text | 570M | ~3GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v3) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v3) |
 
+`jina-embeddings-v5.1-omni` parameter counts include all four task adapters (2.13B small, 1.22B nano); merging one adapter leaves 1.56B and 0.95B.
+
 `jina-embeddings-v3` is in maintenance: existing deployments stay supported, and new deployments should prefer `jina-embeddings-v5-text-small` (see [Product & Model Lifecycle](https://github.com/jina-ai/jina-on-prem/wiki/Product-And-Model-Lifecycle#current-lifecycle-status)).
 
 Full catalog with every model, VRAM, context windows, and licenses: [Model Catalog wiki](https://github.com/jina-ai/jina-on-prem/wiki/Model-Catalog), maintained from [`models/catalog.json`](models/catalog.json).
@@ -116,7 +118,7 @@ docker run --gpus all -p 8080:8080 \
   ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-small:gpu-opt
 ```
 
-Same weights, same API, same output as `:gpu`: the vectors are identical, or agree to cosine ≥ 0.9998, depending on the model; see [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#gpu-dynamic-batching-the-gpu-opt-images). Every task the model publishes behaves as it does on `:gpu`. dtype is fp16 by default, matching the stock `:gpu` image, or the model's `gpu_dtype` where the catalog sets one (v2 text models use float32).
+Same weights, same API, same output as `:gpu`: the vectors are identical, or agree to cosine ≥ 0.9998, depending on the model; see [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#gpu-dynamic-batching-the-gpu-opt-images). Every task the model publishes behaves as it does on `:gpu`. dtype is fp16 by default, matching the stock `:gpu` image, or the model's `gpu_dtype` where the catalog sets one (the multilingual v2 text models use float32; `jina-embeddings-v2-base-en` uses the default).
 
 Where the batcher earns its keep, and where it does not:
 
@@ -151,7 +153,7 @@ curl http://localhost:8080/v1/chat/completions -H 'Content-Type: application/jso
 
 `jina-ocr-v1` throughput and accuracy on olmOCR-Bench: [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#measured-on-olmocr-bench). The on-prem image uses the standard decoding path rather than the model card's FastMTP draft head, so compare page rates with that difference in mind.
 
-The **decision model** `jina-decision-v1` answers closed questions about a state on `POST /v1/decisions` (alias `POST /v1/systemone`), with a probability per option and no generated text. It ships the NVFP4 checkpoint (17.5 GB, 0.21 points below BF16 on the Decision Index) so one L4 fits it, and serves 32K tokens per question (the model's 256K native context is capped to the hosted API's 32K per-question limit to fit the card). Requests hold 1 to 128 questions; `choice` takes 2 to 255 options, `noul` is yes/no, and `score` takes 2 to 10 ordered levels. It is experimental: there are no support commitments and it is not sold commercially. Probabilities drift by about 0.02 normally and up to about 0.2 under load or when options are reordered. The response shape and scoring follow the hosted API; see [API Reference](https://github.com/jina-ai/jina-on-prem/wiki/API-Reference#decision-models-jina-decision-v1).
+The **decision model** `jina-decision-v1` answers closed questions about a state on `POST /v1/decisions` (alias `POST /v1/systemone`), with a probability per option and no generated text. It ships the NVFP4 checkpoint (17.5 GB, 0.21 points below BF16 on the Decision Index) so one L4 fits it, and serves 32K tokens per question (the model's 256K native context is capped to the hosted API's 32K per-question limit to fit the card). Requests hold 1 to 128 questions; `choice` takes 2 to 255 options, `noul` is yes/no, and `score` takes 2 to 10 ordered levels. It is experimental: there are no support commitments and it is not sold commercially. The model does not sample; identical requests still differ slightly because vLLM's default kernels sum in batch-dependent order and the NVFP4 checkpoint amplifies rounding. A repeat-variation report on the hosted stack measured a median change of 0.03, more than 0.1 in 14% of pairs, up to 0.40, and cross-boot decision flips of 2.5% choice, 2.0% noul and 5.8% score on NVFP4 (0.4%, 0.7% and 0% on fp16). Treat differences of that scale as noise and prefer `choice` over `noul`. vLLM batch-invariant mode gives bit-identical answers but adds 36-52% median latency at low concurrency and is not enabled in the image. The response shape and scoring follow the hosted API; see [API Reference](https://github.com/jina-ai/jina-on-prem/wiki/API-Reference#decision-model-jina-decision-v1).
 
 ```bash
 docker run --gpus all --shm-size=2g -p 8080:8080 jina/jina-decision-v1:gpu
