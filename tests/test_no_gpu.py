@@ -475,7 +475,7 @@ class AirgapProbeTests(unittest.TestCase):
 
     def test_chat_and_decision_probes_assert_real_content(self):
         text = (REPO / "verify-offline.sh").read_text()
-        self.assertIn('"2048" not in text', text)
+        self.assertIn("OCR answer did not read the probe page", text)
         self.assertIn("choice answer missing confidence", text)
         self.assertIn("score answer missing legend", text)
         self.assertIn("usage.output_tokens missing or zero", text)
