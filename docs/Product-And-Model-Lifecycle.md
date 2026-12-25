@@ -99,7 +99,7 @@ Because nothing is ever force-retired, our notices are there to help you *plan*,
 - **A bundle is immutable.** The same bundle, dtype, hardware, request shape and batch composition give the same output; expect tiny floating-point differences across GPU types, between `:gpu` and `:gpu-opt`, and with different batch composition. Reaching EOL does not change this. See [Versioning & Updates -> Embedding determinism](Versioning-And-Updates#embedding-determinism-across-versions). This is a direct consequence of frozen weights (see [Models are not software](#models-are-not-software-what-maintenance-really-means)).
 - **Upgrades are always yours to initiate**, using the blue/green pattern in [Versioning & Updates](Versioning-And-Updates). No auto-upgrade, no forced cutover, ever.
 - **Reindex planning**: moving to a newer generation changes the embeddings (that is the point of a better model), so plan a reindex window - see [Versioning & Updates -> Reindex strategy](Versioning-And-Updates#reindex-strategy).
-- **Long-term continuity**: the toolkit, Dockerfiles, and CLI are public. Even after a generation reaches EOL, you can re-bundle any model you are licensed for directly from its weights, subject to the model license. See [FAQ -> What if the model upstream is removed from Hugging Face?](FAQ#what-if-the-model-upstream-is-removed-from-hugging-face).
+- **Long-term continuity**: the toolkit, Dockerfiles, and CLI are public. Even after a generation reaches EOL, you can re-bundle any model you are licensed for directly from its weights, subject to the model license. See [FAQ -> What if the model upstream is removed from Hugging Face?](FAQ).
 
 ## Licensing and the subscription term
 

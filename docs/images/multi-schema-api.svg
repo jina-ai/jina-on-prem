@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 660" role="img" aria-label="One jina-on-prem container on port 8080 answering eight client protocols: Jina, OpenAI, Voyage AI, Cohere, Google Gemini, Elasticsearch inference, Reader and OCR, and Decision, through one shared encode call">
+  <title>One server, eight client protocols</title>
+  <rect width="1600" height="660" fill="#FFFFFF"/>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 1 L 9 6 L 2 11" fill="none" stroke="#12233F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <!-- Client pills -->
+    <g font-size="24" font-weight="600" fill="#12233F">
+      <rect x="60" y="100" width="340" height="44" rx="12" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+      <text x="80" y="129">Jina</text>
+
+      <rect x="60" y="156" width="340" height="44" rx="12" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+      <text x="80" y="185">OpenAI</text>
+
+      <rect x="60" y="212" width="340" height="44" rx="12" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+      <text x="80" y="241">Voyage AI</text>
+
+      <rect x="60" y="268" width="340" height="44" rx="12" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+      <text x="80" y="297">Cohere</text>
+
+      <rect x="60" y="324" width="340" height="44" rx="12" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+      <text x="80" y="353">Google Gemini</text>
+
+      <rect x="60" y="380" width="340" height="44" rx="12" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+      <text x="80" y="409">Elasticsearch inference</text>
+
+      <rect x="60" y="436" width="340" height="44" rx="12" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+      <text x="80" y="465">Reader / OCR</text>
+
+      <rect x="60" y="492" width="340" height="44" rx="12" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+      <text x="80" y="521">Decision</text>
+    </g>
+
+    <!-- Connectors from each client into the container -->
+    <g stroke="#12233F" stroke-width="3" fill="none" marker-end="url(#arrow)">
+      <path d="M 404 122 H 414"/>
+      <path d="M 404 178 H 414"/>
+      <path d="M 404 234 H 414"/>
+      <path d="M 404 290 H 414"/>
+      <path d="M 404 346 H 414"/>
+      <path d="M 404 402 H 414"/>
+      <path d="M 404 458 H 414"/>
+      <path d="M 404 514 H 414"/>
+    </g>
+
+    <!-- Server container -->
+    <rect x="420" y="40" width="720" height="520" rx="28" fill="#12233F"/>
+    <text x="450" y="80" font-size="26" font-weight="700" fill="#F5EFE2">jina-on-prem :8080</text>
+
+    <!-- Row separators -->
+    <g stroke="#F5EFE2" stroke-width="1" opacity="0.14">
+      <path d="M 450 144 H 1110"/>
+      <path d="M 450 200 H 1110"/>
+      <path d="M 450 256 H 1110"/>
+      <path d="M 450 312 H 1110"/>
+      <path d="M 450 368 H 1110"/>
+      <path d="M 450 424 H 1110"/>
+      <path d="M 450 480 H 1110"/>
+    </g>
+
+    <!-- Endpoints -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" fill="#F5EFE2">
+      <text x="450" y="130">POST /v1/embeddings</text>
+      <text x="450" y="186">POST /v1/embeddings</text>
+      <text x="450" y="242">POST /v1/embeddings, /v1/multimodalembeddings</text>
+      <text x="450" y="298">POST /v2/embed</text>
+      <text x="450" y="354">POST /v1/models/{model}:embedContent</text>
+      <text x="450" y="410">service: openai | cohere</text>
+      <text x="450" y="466">POST /v1/chat/completions</text>
+      <text x="450" y="522">POST /v1/decisions</text>
+    </g>
+
+    <!-- Shared encode call below the container -->
+    <path d="M 780 560 V 590" fill="none" stroke="#12233F" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="620" y="596" width="320" height="44" rx="12" fill="#F06A1F" stroke="#12233F" stroke-width="3"/>
+    <text x="780" y="615" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">model.encode()</text>
+
+    <path d="M 940 618 H 1000" fill="none" stroke="#12233F" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="1020" y="626" font-size="24" fill="#12233F">reply in the caller's schema</text>
+  </g>
+</svg>

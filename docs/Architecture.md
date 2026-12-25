@@ -72,26 +72,7 @@ Critical detail: **the model's own `requirements.txt`** (shipped in some HF repo
 
 ## The multi-schema server
 
-```
-   client                        endpoint
-   ────────────────────────────────────────────────────────────────
-   Jina API client        ──►  POST /v1/embeddings           ┐
-   OpenAI SDK             ──►  POST /v1/embeddings           │
-   Voyage SDK             ──►  POST /v1/embeddings, /v1/multimodalembeddings │
-   Cohere SDK             ──►  POST /v2/embed                ├──►  FastAPI server
-   Google AI SDK          ──►  POST /v1/models/X:embedContent│         │
-   reranker client        ──►  POST /v1/rerank, /v2/rerank   │         ▼
-   reader / OCR           ──►  POST /v1/chat/completions     │   model.encode()
-   decision               ──►  POST /v1/decisions            │
-   ES inference           ──►  service: openai | cohere      ┘
-                                                                       │
-   GET /health  (status, schemas, multimodal flag)                     ▼
-                                                              schema-specific
-                                                              response shaper
-                                                                       │
-                                                                       ▼
-                                                                   reply
-```
+![Multi-schema API](images/multi-schema-api.svg)
 
 One container, five protocols. Every schema's router is mounted in every container; which endpoints return a result depends on the model it loaded. The shape adapter is the only schema-aware code; the encode call is shared.
 
@@ -116,8 +97,7 @@ sequenceDiagram
     App->>Deploy: POST /v1/embeddings
     Deploy->>Deploy: encode locally
     Deploy->>App: vectors
-    Note over Deploy,App: no outbound calls, except a media URL carried by a request
-ever
+    Note over Deploy,App: no outbound calls ever, except a media URL carried by a request
 ```
 
 At runtime, any code path that would try to download a missing file fails immediately because of the env vars. The image is self-sufficient.

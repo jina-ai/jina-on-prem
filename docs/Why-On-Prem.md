@@ -79,9 +79,7 @@ sequenceDiagram
     GPU-->>Cont: embeddings
     Cont-->>LB: 200 OK {embeddings}
     LB-->>App: 200 OK
-    Note over Cont,Net: No call to Internet at any step.
-HF_HUB_OFFLINE=1 + TRANSFORMERS_OFFLINE=1
-make download attempts fail-fast.
+    Note over Cont,Net: No call to Internet at any step. HF_HUB_OFFLINE=1 and TRANSFORMERS_OFFLINE=1 make download attempts fail-fast.
 ```
 
 The request never crosses your perimeter. The container initiates nothing outbound on its own: weights are baked in, and the offline env vars make `huggingface_hub` and `transformers` refuse downloads at the function-call layer rather than at the network layer.

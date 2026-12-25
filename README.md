@@ -217,7 +217,7 @@ docker run -e JINA_LICENSE_KEY=JINA-xxx.yyy -p 8080:8080 jina/MODEL:cpu   # a ke
 curl -s http://localhost:8080/health   # shows license status; every GET, /health and the docs pages always pass
 ```
 
-The default `warn` mode always serves; a missing, expired or invalid key only logs and shows in `/health`. Blocking returns 403 only when you opt in with `JINA_LICENSE_MODE=enforce` for a time-boxed trial, and an expired key still gets a grace window. The signing secret ships in the image, so this is a compliance signal, not an access control. Details: [Licensing wiki](https://github.com/jina-ai/jina-on-prem/wiki/Licensing).
+The default `warn` mode always serves; a missing, expired or invalid key only logs and shows in `/health`. Blocking returns 403 only when you opt in with `JINA_LICENSE_MODE=enforce` for a time-boxed trial, and an expired key still gets a 14-day grace window (`JINA_LICENSE_GRACE_DAYS=0` for a strict cutoff). The signing secret ships in the image, so this is a compliance signal, not an access control. Details: [Licensing wiki](https://github.com/jina-ai/jina-on-prem/wiki/Licensing).
 
 ## Architecture
 
@@ -242,6 +242,8 @@ python3 jina-on-prem.py list --json \
   | jq -r --arg m "$MODEL" '.[] | select(.id==$m) | .deps | to_entries[] | select(.value) | "\(.key)\(.value)"' \
   > /tmp/jina-requirements.txt
 python3 -m pip install -r /tmp/jina-requirements.txt
+# the server framework, the same pins the Docker images install (docker/Dockerfile.cpu)
+python3 -m pip install "fastapi==0.141.1" "starlette==1.4.1" "uvicorn[standard]==0.52.1" "pillow==13.0.0" "certifi==2026.10.23"
 python3 jina-on-prem.py serve --model "$MODEL" --port 8080
 # serve weights from a local directory instead of the HF cache:
 python3 jina-on-prem.py serve --model "$MODEL" --local-path /data/models/jina-v5-nano

@@ -466,3 +466,164 @@ class AirgapProbeTests(unittest.TestCase):
         text, _ = self._branch()
         branches = set(re.findall(r'(?:if|elif) endpoint == "([^"]+)"', text))
         self.assertEqual(branches, {m["api_endpoint"] for m in catalog_models()})
+
+    def test_probe_fails_on_identical_vectors_and_ignored_media(self):
+        text, branch = self._branch()
+        self.assertIn("different inputs returned the same vector", branch)
+        self.assertIn("image embedding equals the text embedding", branch)
+        self.assertIn("pdf returned {len(media_data)} vectors", branch)
+
+    def test_chat_and_decision_probes_assert_real_content(self):
+        text = (REPO / "verify-offline.sh").read_text()
+        self.assertIn('"2048" not in text', text)
+        self.assertIn("choice answer missing confidence", text)
+        self.assertIn("score answer missing legend", text)
+        self.assertIn("usage.output_tokens missing or zero", text)
+
+    def test_zero_images_is_a_failure_not_a_pass(self):
+        text = (REPO / "verify-offline.sh").read_text()
+        self.assertIn("no jina/ images found", text)
+
+
+class KeygenCliTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cli_path = REPO / "jina-on-prem.py"
+
+    def run_cli(self, *args):
+        import subprocess
+        return subprocess.run(
+            [sys.executable, str(self.cli_path), *args],
+            capture_output=True, text=True, timeout=60, cwd=str(REPO),
+        )
+
+    def test_json_stdout_is_pure_json_with_requested_term(self):
+        out = self.run_cli("keygen", "--sub", "acme", "--days", "7", "--json")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        payload = json.loads(out.stdout)
+        self.assertTrue(payload["key"].startswith("JINA-"))
+        self.assertEqual(payload["claims"]["exp"] - payload["claims"]["iat"], 7 * 86400)
+
+    def test_plain_stdout_is_only_the_key(self):
+        out = self.run_cli("keygen", "--sub", "acme", "--days", "7")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        lines = [line for line in out.stdout.splitlines() if line.strip()]
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("JINA-"))
+
+    def test_unknown_category_exits_nonzero(self):
+        out = self.run_cli("keygen", "--sub", "acme", "--category", "bogus")
+        self.assertEqual(out.returncode, 1)
+        self.assertEqual(out.stdout.strip(), "")
+
+    def test_hint_names_the_grace_window(self):
+        out = self.run_cli("keygen", "--sub", "acme", "--days", "7")
+        self.assertIn("JINA_LICENSE_GRACE_DAYS=0", out.stderr)
+
+
+class DocCatalogInvariantTests(unittest.TestCase):
+    def test_model_catalog_intro_counts_every_model(self):
+        first = (REPO / "docs" / "Model-Catalog.md").read_text().splitlines()[0]
+        self.assertIn(f"All {len(catalog_models())} models", first)
+
+    def test_prebuilt_links_match_catalog_versions(self):
+        by_id = {m["id"]: m for m in catalog_models()}
+        for mid, row in markdown_table_rows(REPO / "docs" / "Model-Catalog.md"):
+            links = re.findall(r"\[([^\]]+)\]\(([^)]+)\)", row["Prebuilt"])
+            with self.subTest(model=mid):
+                self.assertEqual({label for label, _ in links}, set(by_id[mid]["prebuilt_versions"]))
+                for _, url in links:
+                    self.assertIn(f"jina-on-prem%2f{mid.lower()}", url.lower())
+
+    def test_catalog_and_headline_tables_are_newest_first(self):
+        by_id = {m["id"]: m for m in catalog_models()}
+        for rel in ("docs/Model-Catalog.md", "README.md", "docs/Cheat-Sheet.md"):
+            tables, cur = [], []
+            header = None
+            for line in (REPO / rel).read_text().splitlines():
+                if line.startswith("|") and "Prebuilt" in line and "Params" in line:
+                    header, cur = True, []
+                    continue
+                if header is None:
+                    continue
+                if not line.startswith("|"):
+                    if cur:
+                        tables.append(cur)
+                    cur, header = [], None
+                    continue
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                match = re.match(r"`([^`]+)`", cells[0])
+                if match and match.group(1) in by_id:
+                    cur.append(match.group(1))
+            if cur:
+                tables.append(cur)
+            for table in tables:
+                releases = [by_id[mid]["release"] for mid in table]
+                with self.subTest(file=rel, first=table[0]):
+                    self.assertEqual(releases, sorted(releases, reverse=True))
+
+    def test_docs_images_are_referenced_and_exist(self):
+        pages = [REPO / "README.md"] + sorted((REPO / "docs").glob("*.md"))
+        text = "\n".join(p.read_text() for p in pages)
+        referenced = set(re.findall(r"images/([a-zA-Z0-9._-]+\.[a-z]+)", text))
+        on_disk = {p.name for p in (REPO / "docs" / "images").iterdir() if p.is_file()}
+        self.assertEqual(referenced - on_disk, set(), "docs reference missing images")
+        self.assertEqual(on_disk - referenced, set(), "unreferenced images left in docs/images")
+
+    def test_cheatsheet_env_vars_exist_in_code(self):
+        block = (REPO / "docs" / "Cheat-Sheet.md").read_text().split("## Environment variables", 1)[1].split("## License", 1)[0]
+        names = re.findall(r"^\| `([A-Z0-9_]+)` \|", block, re.M)
+        self.assertIn("JINA_MODEL_DIR", names)
+        src = "".join(
+            (REPO / rel).read_text()
+            for rel in ("jina-on-prem.py", "server/app.py", "server/config.py", "server/vllm_serving.py",
+                        "server/license.py", "docker/Dockerfile.cpu", "docker/Dockerfile.gpu",
+                        "docker-compose.yml", "k8s/jina-on-prem.yaml")
+        )
+        for name in names:
+            with self.subTest(var=name):
+                self.assertIn(name, src)
+
+    def test_readme_serve_block_pins_the_server_framework(self):
+        block = (REPO / "README.md").read_text().split("### Serve without Docker", 1)[1].split("```", 2)[1]
+        pins = re.findall(r'"([A-Za-z0-9_.\-\[\]]+==[0-9][^"]*)"', (REPO / "docker" / "Dockerfile.cpu").read_text())
+        self.assertTrue(pins)
+        for pin in pins:
+            with self.subTest(pin=pin):
+                self.assertIn(pin, block)
+
+    def test_api_reference_endpoints_exist_in_code(self):
+        code = "\n".join(p.read_text() for p in list((REPO / "server" / "adapters").glob("*.py")) + [REPO / "server" / "app.py"])
+        routes = {(m.group(1).upper(), m.group(2)) for m in re.finditer(r'@(?:router|app)\.(post|get)\("([^"]+)"\)', code)}
+        text = (REPO / "docs" / "API-Reference.md").read_text()
+        table = text.split("| Schema | Endpoint |", 1)[1].split("\n\n", 1)[0]
+        found = re.findall(r"`(POST|GET) (/[^`\s,]+)", table)
+        self.assertTrue(found)
+        for method, path in found:
+            with self.subTest(endpoint=f"{method} {path}"):
+                self.assertIn((method, path.replace("{model}", "{model_id}")), routes)
+
+    def test_license_categories_match_docs(self):
+        text = (REPO / "docs" / "Licensing.md").read_text()
+        self.assertIn(", ".join(f"`{c}`" for c in jina_license.CATEGORIES), text)
+
+    def test_faq_names_every_catalog_license(self):
+        faq = (REPO / "docs" / "FAQ.md").read_text()
+        for lic in sorted({m["license"] for m in catalog_models()}):
+            with self.subTest(license=lic):
+                self.assertIn(lic, faq)
+
+    def test_trial_license_answer_is_in_faq_and_readme(self):
+        faq = (REPO / "docs" / "FAQ.md").read_text()
+        self.assertIn("How do we issue a trial key for an on-prem client?", faq)
+        self.assertIn("JINA_LICENSE_GRACE_DAYS=0", faq)
+        self.assertIn("keygen --sub", faq)
+        readme = (REPO / "README.md").read_text()
+        self.assertIn("14-day grace window", readme)
+        self.assertIn("JINA_LICENSE_GRACE_DAYS=0", readme)
+
+    def test_model_request_field_doc_matches_reject_foreign_model(self):
+        row = next(line for line in (REPO / "docs" / "API-Reference.md").read_text().splitlines()
+                   if line.startswith("| `model` |"))
+        self.assertIn("400", row)
+        self.assertNotIn("accepted; echoed", row)

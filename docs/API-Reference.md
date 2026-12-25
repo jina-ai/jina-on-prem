@@ -1,25 +1,6 @@
 A deployed jina-on-prem server exposes five provider API schemas on the same port, plus the Jina decision contract. Pick whichever your client already speaks - they all hit the same model.
 
-```
-   client                        endpoint
-   ────────────────────────────────────────────────────────────────
-   Jina API client        ──►  POST /v1/embeddings           ┐
-   OpenAI SDK             ──►  POST /v1/embeddings           │
-   Voyage SDK             ──►  POST /v1/embeddings, /v1/multimodalembeddings │
-   Cohere SDK             ──►  POST /v2/embed                ├──►  FastAPI server
-   Google AI SDK          ──►  POST /v1/models/X:embedContent│         │
-   reranker client        ──►  POST /v1/rerank, /v2/rerank   │         ▼
-   reader / OCR           ──►  POST /v1/chat/completions     │   model.encode()
-   decision               ──►  POST /v1/decisions            │
-   ES inference           ──►  service: openai | cohere      ┘
-                                                                       │
-   GET /health  (status, schemas, multimodal flag)                     ▼
-                                                              schema-specific
-                                                              response shaper
-                                                                       │
-                                                                       ▼
-                                                                   reply
-```
+![Multi-schema API](images/multi-schema-api.svg)
 
 | Schema | Endpoint | Drop-in for |
 |---|---|---|
@@ -120,7 +101,7 @@ Optional fields:
 
 | Field | Schema | Notes |
 |---|---|---|
-| `model` | OpenAI / Voyage | accepted; echoed in response. The actual model is fixed by the container |
+| `model` | OpenAI / Voyage | optional; omit it or send this image's catalog id or short id. Any other value returns HTTP 400 naming the model this image serves |
 | `task` | (extension) | `retrieval.query`, `retrieval.passage`, `text-matching`, `classification`, `clustering` for v5; `retrieval.query`, `retrieval.passage`, `text-matching`, `classification`, `separation` for v3. A value outside the model's task list returns HTTP 400 naming the accepted values |
 | `input_type` | Voyage | `query` / `document` - mapped to `task` automatically |
 | `dimensions` | OpenAI | matryoshka truncation - any value up to the model's full output is accepted; the smallest trained width is per model, see the [Model Catalog](Model-Catalog) |

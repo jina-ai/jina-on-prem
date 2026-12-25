@@ -71,12 +71,20 @@ if endpoint == "/v1/embeddings":
     data = body.get("data", [])
     if len(data) != 2:
         failures.append(f"{len(data)} embeddings for 2 inputs")
+    text_vector = None
     for item in data:
         vector = item.get("embedding") or item.get("embeddings")
         if not vector:
             failures.append("data item has no embedding")
         elif isinstance(vector[0], float) and all(v == 0.0 for v in vector):
             failures.append("embedding is all zeros")
+        elif text_vector is None:
+            text_vector = vector
+    if len(data) == 2:
+        first = data[0].get("embedding") or data[0].get("embeddings")
+        second = data[1].get("embedding") or data[1].get("embeddings")
+        if first and first == second:
+            failures.append("different inputs returned the same vector")
     if not body.get("usage", {}).get("total_tokens"):
         failures.append("usage.total_tokens missing or zero")
     if health.get("multimodal"):
@@ -125,10 +133,14 @@ if endpoint == "/v1/embeddings":
             media_data = media_body.get("data") or []
             if not media_data:
                 failures.append(f"{kind} embedding returned no data")
+            if kind == "pdf" and len(media_data) != 1:
+                failures.append(f"pdf returned {len(media_data)} vectors for a 1-page PDF")
             for item in media_data:
                 vector = item.get("embedding") or item.get("embeddings")
                 if not vector or (isinstance(vector[0], float) and all(v == 0.0 for v in vector)):
                     failures.append(f"{kind} embedding is missing or all zeros")
+                elif kind == "image" and vector == text_vector:
+                    failures.append("image embedding equals the text embedding; media path ignored")
 elif endpoint == "/v1/rerank":
     body = post(endpoint, {"query": QUERY, "documents": DOCS, "top_n": 5})
     for key in ("model", "object", "usage", "results"):
@@ -180,6 +192,8 @@ elif endpoint == "/v1/decisions":
         failures.append(f"choice answer malformed: {team}")
     if abs(sum(team.get("probabilities", {}).values()) - 1.0) > 1e-3:
         failures.append(f"choice probabilities do not sum to 1: {team.get('probabilities')}")
+    if not 0.0 <= team.get("confidence", -1) <= 1.0:
+        failures.append(f"choice answer missing confidence: {team}")
     blocked = answers.get("blocked", {})
     if blocked.get("type") != "noul" or not 0.0 <= blocked.get("noul", -1) <= 1.0:
         failures.append(f"noul answer malformed: {blocked}")
@@ -188,6 +202,12 @@ elif endpoint == "/v1/decisions":
         failures.append(f"score answer malformed: {severity}")
     if set(severity.get("probabilities", {})) != {"0", "1", "2", "3", "4"}:
         failures.append(f"score probabilities keys: {severity.get('probabilities')}")
+    if not 0.0 <= severity.get("confidence", -1) <= 1.0:
+        failures.append(f"score answer missing confidence: {severity}")
+    if set(severity.get("legend", {})) != {"0", "1", "2", "3", "4"}:
+        failures.append(f"score answer missing legend: {severity}")
+    if body.get("usage", {}).get("output_tokens", 0) <= 0:
+        failures.append("usage.output_tokens missing or zero")
     alias = post("/v1/systemone", {
         "state": "Build failed after the API key rotation.",
         "questions": {"blocked": {"type": "noul", "instructions": "Is the customer blocked?"}},
@@ -219,6 +239,8 @@ elif endpoint == "/v1/chat/completions":
         failures.append(f"object={body.get('object')!r}")
     if len(text.strip()) < 10:
         failures.append(f"generated only {len(text.strip())} characters")
+    if "ocr" in (health.get("model") or "").lower() and "2048" not in text:
+        failures.append(f"OCR answer does not contain the page text '2048': {text[:160]!r}")
     if not body.get("usage", {}).get("completion_tokens"):
         failures.append("usage.completion_tokens missing or zero")
 else:
@@ -323,6 +345,10 @@ else
     for image in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep '^jina/'); do
         test_image "$image"
     done
+    if [ "$PASSED" -eq 0 ] && [ "$FAILED" -eq 0 ]; then
+        echo "FAIL: no jina/ images found; pass an image argument or pull one first" | tee -a "$LOGFILE"
+        FAILED=$((FAILED + 1))
+    fi
 fi
 
 echo "=== $PASSED passed, $FAILED failed ===" | tee -a "$LOGFILE"

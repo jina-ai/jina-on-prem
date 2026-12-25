@@ -31,13 +31,14 @@ As a rough guide, under 10 QPS sustained CPU is fine and cheaper; above 10 QPS o
 |---|---|
 | Linux x86_64 with Docker 24+ | Supported; all prebuilt images are `linux/amd64` |
 | CPU images | Any x86_64 Linux host |
-| NVIDIA L4, A10G, A100, H100, RTX PRO 6000 | Supported GPU targets, subject to the image's CUDA label and driver; OCR throughput on H100 has not been measured on-prem |
-| NVIDIA DGX Spark / GB10, Grace, other ARM64 GPU hosts | Not supported by prebuilt images; an arm64 GPU build needs a Blackwell-capable CUDA and PyTorch stack validated for the card. The CLI `bundle` path targets x86_64 |
+| NVIDIA L4, A10G, A100, H100 | Supported by every GPU image, subject to the image's CUDA label and driver; OCR throughput on H100 has not been measured on-prem |
+| NVIDIA RTX PRO 6000 (Blackwell) | Supported by the vLLM-served `jina-ocr-v1` and `jina-decision-v1` images; a Transformers GPU image ships PyTorch's CUDA 12.6 wheels, which have no Blackwell kernels, and needs a cu128 build that is not tested |
+| NVIDIA DGX Spark / GB10, Grace, other ARM64 GPU hosts | Not supported by prebuilt images; an arm64 GPU build needs a Blackwell-capable CUDA and PyTorch stack validated for the card, and `bundle` offers no flag for it |
 | Docker Compose, Kubernetes | Supported; sample manifests in the repo; Kubernetes needs the NVIDIA device plugin |
 | Podman / OpenShift | The image is a normal OCI image; rootless Podman needs CDI (`--device nvidia.com/gpu=all`) instead of Docker's `--gpus all`, and OpenShift needs an SCC that permits UID 65532 and writable `/tmp` |
 | Offline registry | Tag and push the loaded `jina/<model>:<runtime>` image to your internal registry with `skopeo copy docker-daemon:... docker://...` or `docker push` |
 
-Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels; the vLLM images carry their own CUDA version in the same `ai.jina.cuda.version` label (`jina-ocr-v1:gpu` reports 12.9, `jina-decision-v1:gpu` 13.2). A driver older than the label falls back to CPU on Transformers images, while the vLLM images fail because they have no CPU path.
+Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels. The vLLM images carry their own CUDA version in the same `ai.jina.cuda.version` label: read it from the image you pulled (the published `jina-ocr-v1:gpu` reports 12.9, `jina-decision-v1:gpu` and an image bundled from this repo report 13.2). A driver older than the label falls back to CPU on Transformers images, while the vLLM images fail because they have no CPU path.
 
 ## Per-model VRAM and recommended GPU
 
@@ -246,7 +247,7 @@ Tuning, if the defaults do not fit: `JINA_BATCH_TOKENS` (token budget per batch)
 
 ## Deployment topologies
 
-![Deployment topologies](images/deployment-topologies-v2.svg)
+![Deployment topologies](images/deployment-topologies-v3.svg)
 
 Three common placements:
 

@@ -4,11 +4,12 @@
 # to your local registry path or load the image onto each node manually.
 #
 # Quickstart:
-#   1) Load the image on each node (or push to a registry the cluster can reach):
-#        for n in node-1 node-2; do
-#          docker save jina/jina-embeddings-v5-text-small:gpu \
-#            | ssh $n "docker load"
-#        done
+#   1) Load the image on each node (or push to a registry the cluster can reach).
+#      containerd nodes (most current clusters):
+#        docker save jina/jina-embeddings-v5-text-small:gpu -o MODEL.tar
+#        scp MODEL.tar node-1:/tmp/ && ssh node-1 "sudo ctr -n k8s.io images import /tmp/MODEL.tar"
+#      Docker-runtime nodes:
+#        docker save jina/jina-embeddings-v5-text-small:gpu | ssh node-1 "docker load"
 #   2) kubectl apply -f k8s/jina-on-prem.yaml
 #   3) kubectl port-forward svc/jina-embed 8080:8080
 #   4) curl http://localhost:8080/health
@@ -47,6 +48,13 @@ spec:
       # label your GPU nodes carry in your cluster (the value below is GKE's).
       nodeSelector:
         nvidia.com/gpu.product: NVIDIA-L4
+      # GPU nodes tainted by the cluster's device plugin need a matching
+      # toleration. GKE adds this one automatically for nvidia.com/gpu pods;
+      # other clusters do not.
+      # tolerations:
+      # - key: nvidia.com/gpu
+      #   operator: Exists
+      #   effect: NoSchedule
       containers:
       - name: jina-embed
         image: jina/jina-embeddings-v5-text-small:gpu

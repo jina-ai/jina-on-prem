@@ -87,6 +87,9 @@ Full table: [Model Catalog](Model-Catalog).
 | `JINA_DTYPE` | `float16` | GPU dtype override; catalog `gpu_dtype` takes precedence when built in |
 | `JINA_CPU_AUTOCAST` | `auto` | CPU autocast mode; `off` or `float32` for fp32 on ARM64 development hosts |
 | `HEALTHCHECK_START_PERIOD` | `120s` | Compose healthcheck start period; set `600s` for vLLM images |
+| `JINA_MODEL_DIR` | `/model_cache` | Directory the weights are read from; mount a shared volume here to reuse weights across images |
+| `JINA_MODEL_ID` | unset | Model id; when unset the server reads the one the bundle wrote beside the weights |
+| `PORT` | `8080` | Server port; the image healthcheck and the shipped compose files assume 8080 |
 | `OMP_NUM_THREADS` | auto | CPU thread count for CPU images |
 
 ## License

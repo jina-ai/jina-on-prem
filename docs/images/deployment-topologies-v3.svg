@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 500" role="img" aria-label="Placement options and redundancy patterns for jina-on-prem">
+  <title>Placement and redundancy</title>
+  <rect width="1600" height="500" fill="#FFFFFF"/>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="40" y="50" font-size="26" font-weight="700" fill="#12233F">Placement</text>
+
+    <!-- Sidecar -->
+    <rect x="40" y="80" width="480" height="152" rx="24" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <rect x="76" y="122" width="64" height="64" rx="14" fill="#12233F"/>
+    <rect x="90" y="142" width="18" height="24" rx="4" fill="#F5EFE2"/>
+    <rect x="112" y="142" width="18" height="24" rx="4" fill="#F06A1F"/>
+    <text x="168" y="149" font-size="28" font-weight="700" fill="#12233F">Sidecar</text>
+    <text x="168" y="187" font-size="22" fill="#3A4654">same VM or pod</text>
+
+    <!-- Shared service -->
+    <rect x="560" y="80" width="480" height="152" rx="24" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <rect x="596" y="122" width="64" height="64" rx="14" fill="#12233F"/>
+    <rect x="614" y="134" width="28" height="10" rx="3" fill="#F5EFE2"/>
+    <path d="M 628 144 V 158 M 610 170 V 158 H 646 V 170" fill="none" stroke="#F5EFE2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="688" y="149" font-size="28" font-weight="700" fill="#12233F">Shared service</text>
+    <text x="688" y="187" font-size="22" fill="#3A4654">one host, internal DNS</text>
+
+    <!-- Behind Elasticsearch -->
+    <rect x="1080" y="80" width="480" height="152" rx="24" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <rect x="1116" y="122" width="64" height="64" rx="14" fill="#12233F"/>
+    <rect x="1124" y="142" width="18" height="24" rx="4" fill="#F5EFE2"/>
+    <path d="M 1148 154 H 1160" fill="none" stroke="#F5EFE2" stroke-width="4" stroke-linecap="round"/>
+    <rect x="1162" y="142" width="18" height="24" rx="4" fill="#F06A1F"/>
+    <text x="1208" y="149" font-size="28" font-weight="700" fill="#12233F">Behind Elasticsearch</text>
+    <text x="1208" y="187" font-size="22" fill="#3A4654">ES calls index and query</text>
+
+    <text x="40" y="282" font-size="26" font-weight="700" fill="#12233F">Redundancy</text>
+
+    <!-- Single host -->
+    <rect x="40" y="312" width="480" height="152" rx="24" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <rect x="76" y="354" width="64" height="64" rx="14" fill="#12233F"/>
+    <rect x="94" y="372" width="28" height="28" rx="6" fill="#F06A1F"/>
+    <text x="168" y="381" font-size="28" font-weight="700" fill="#12233F">Single host</text>
+    <text x="168" y="419" font-size="22" fill="#3A4654">POC and dev</text>
+
+    <!-- Active-active -->
+    <rect x="560" y="312" width="480" height="152" rx="24" fill="#12233F"/>
+    <rect x="596" y="354" width="64" height="64" rx="14" fill="#F5EFE2"/>
+    <rect x="606" y="370" width="18" height="32" rx="4" fill="#12233F"/>
+    <rect x="632" y="370" width="18" height="32" rx="4" fill="#12233F"/>
+    <text x="688" y="381" font-size="28" font-weight="700" fill="#F5EFE2">Active-active</text>
+    <text x="688" y="419" font-size="22" fill="#F5EFE2">two hosts, load balancer</text>
+
+    <!-- Kubernetes -->
+    <rect x="1080" y="312" width="480" height="152" rx="24" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <rect x="1116" y="354" width="64" height="64" rx="14" fill="#12233F"/>
+    <rect x="1126" y="364" width="44" height="44" rx="8" fill="none" stroke="#F5EFE2" stroke-width="3" stroke-dasharray="6 5"/>
+    <rect x="1135" y="376" width="11" height="18" rx="3" fill="#F5EFE2"/>
+    <rect x="1151" y="376" width="11" height="18" rx="3" fill="#F06A1F"/>
+    <text x="1208" y="381" font-size="28" font-weight="700" fill="#12233F">Kubernetes</text>
+    <text x="1208" y="419" font-size="22" fill="#3A4654">Deployment and Service</text>
+  </g>
+</svg>
