@@ -20,7 +20,7 @@ import serialize
 import tasks
 import telemetry
 from batching import Batcher, autotune_budget
-from catalog import spec_for
+from catalog import ids_with_modality, spec_for
 from config import settings
 from errors import (
     BadRequest,
@@ -45,18 +45,7 @@ if os.environ.get("JINA_MODEL_PATH"):
 
 # Rendered into the text-only rejection message below. The capability test
 # itself is spec.modality, not membership of this list.
-MULTIMODAL_MODEL_IDS = {
-    "jina-embeddings-v5-omni-small",
-    "jina-embeddings-v5-omni-nano",
-    "jina-embeddings-v5.1-omni-small",
-    "jina-embeddings-v5.1-omni-nano",
-    "jina-embeddings-v4",
-    "jina-clip-v2",
-    "jina-clip-v1",
-    "jina-reranker-m0",
-    "jina-vlm",
-    "jina-ocr-v1",
-}
+MULTIMODAL_MODEL_IDS = set(ids_with_modality("multimodal"))
 
 _family: Optional[Family] = None
 _batcher: Optional[Batcher] = None

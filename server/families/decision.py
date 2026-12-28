@@ -64,15 +64,10 @@ class VllmDecisionFamily(Family):
 
         self.decision = decision_vllm
         self.modeling = modeling
-        # transformers' generic DecisionConfig defaults choice labels to 26
-        # letters, but jina-decision-v1's marker head carries 255 choice rows
-        # and its prompt renderer indexes those markers directly. Seed a label
-        # list long enough for the API's 255-option ceiling; labels are only
-        # checked for length, not rendered.
-        from transformers.decision.configuration_utils import DecisionConfig
-
-        labels = {"choice": [f"C{i}" for i in range(255)]}
-        modeling.DecisionConfig = lambda: DecisionConfig(labels=labels)
+        # The pinned checkpoint constructs DecisionConfig with its own marker
+        # labels (255 choice rows, score and noul markers). Overriding
+        # modeling.DecisionConfig with a zero-argument factory breaks that
+        # call on revisions whose prepare_decision_inputs passes labels.
 
         config = json.loads((pathlib.Path(self.model_path) / "config.json").read_text())
         text = config.get("text_config") if isinstance(config.get("text_config"), dict) else config

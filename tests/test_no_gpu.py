@@ -470,7 +470,7 @@ class AirgapProbeTests(unittest.TestCase):
     def test_probe_fails_on_identical_vectors_and_ignored_media(self):
         text, branch = self._branch()
         self.assertIn("different inputs returned the same vector", branch)
-        self.assertIn("image embedding equals the text embedding", branch)
+        self.assertIn("embedding equals the text embedding", branch)
         self.assertIn("pdf returned {len(media_data)} vectors", branch)
 
     def test_chat_and_decision_probes_assert_real_content(self):
@@ -627,3 +627,107 @@ class DocCatalogInvariantTests(unittest.TestCase):
                    if line.startswith("| `model` |"))
         self.assertIn("400", row)
         self.assertNotIn("accepted; echoed", row)
+
+
+class ReviewRegressionTests(unittest.TestCase):
+    def test_multimodal_error_list_matches_catalog(self):
+        import engine
+        expected = {m["id"] for m in catalog_models() if m.get("modality") == "multimodal"}
+        self.assertEqual(engine.MULTIMODAL_MODEL_IDS, expected)
+        self.assertNotIn("jina-vlm", engine.MULTIMODAL_MODEL_IDS)
+
+    def test_toolkit_license_matches_image_label(self):
+        lic = (REPO / "LICENSE").read_text()
+        self.assertIn("Apache License", lic)
+        self.assertIn("Version 2.0", lic)
+        for rel in ("docker/Dockerfile.cpu", "docker/Dockerfile.gpu", "docker/Dockerfile.vllm"):
+            with self.subTest(file=rel):
+                self.assertIn("org.opencontainers.image.licenses=Apache-2.0", (REPO / rel).read_text())
+        self.assertIn("Apache License 2.0", (REPO / "README.md").read_text())
+        self.assertIn("Apache License 2.0", (REPO / "docs" / "Licensing.md").read_text())
+
+    def test_decision_revision_has_tokenizer_and_none_fixes(self):
+        m = next(x for x in catalog_models() if x["id"] == "jina-decision-v1")
+        self.assertEqual(m["hf_repo"], "jinaai/jina-decision-v1-nvfp4")
+        self.assertNotEqual(m["revision"], "61504911ac405c3767a2c797e71de1363280682c")
+
+    def test_decision_family_does_not_mask_decision_config_labels(self):
+        src = (REPO / "server" / "families" / "decision.py").read_text()
+        self.assertNotIn("lambda: DecisionConfig", src)
+        self.assertNotIn("modeling.DecisionConfig =", src)
+
+    def test_faq_covers_eis_pending_and_cpu_metering(self):
+        faq = (REPO / "docs" / "FAQ.md").read_text()
+        self.assertIn("How is a CPU-only deployment metered?", faq)
+        self.assertIn("Pricing is the same for CPU-only and GPU deployments", faq)
+        self.assertIn("Is `jina-embeddings-v5.1-omni` available through EIS?", faq)
+        self.assertIn("EIS enablement is still pending", faq)
+        self.assertIn("hosted service, not a self-managed deployment", faq)
+
+    def test_offline_registry_podman_and_systemd_steps_present(self):
+        dp = (REPO / "docs" / "Deployment-Patterns.md").read_text()
+        for needle in ("skopeo copy", "docker-archive:", "ctr -n k8s.io images import",
+                       "nvidia-ctk cdi generate", "--device nvidia.com/gpu=all",
+                       "systemctl enable --now", "images/airgap-registry-transfer.svg"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, dp)
+        anchor = "Deployment-Patterns#internal-registry-podman-and-systemd"
+        sizing = (REPO / "docs" / "Sizing-And-Hardware.md").read_text()
+        self.assertIn(anchor, sizing)
+        self.assertIn(anchor, (REPO / "docs" / "Bundling-Guide.md").read_text())
+        self.assertIn("jina-embeddings-v5-omni-nano | 5 GB", sizing)
+
+    def test_k8s_cpu_path_removes_gpu_limit(self):
+        self.assertIn("remove the nodeSelector and the nvidia.com/gpu",
+                      (REPO / "k8s" / "jina-on-prem.yaml").read_text())
+        self.assertIn("remove the nodeSelector and the nvidia.com/gpu limit",
+                      (REPO / "docs" / "Sizing-And-Hardware.md").read_text())
+
+    def test_verify_offline_pdf_length_video_probe_and_gpu_guard(self):
+        text = (REPO / "verify-offline.sh").read_text()
+        self.assertIn('b"<< /Length %d >>', text)
+        self.assertNotIn('b"<< /Length 44 >>', text)
+        self.assertIn("GPU image requires GPU=1", text)
+        self.assertIn('probes["video"]', text)
+        self.assertIn('"sales": None', text)
+        self.assertIn('"blocked": {"type": "noul"}', text)
+        branch = text.split('if endpoint == "/v1/embeddings":', 1)[1].split("elif endpoint", 1)[0]
+        gate = branch.index('if "omni" in')
+        self.assertLess(gate, branch.index('probes["video"]'))
+
+    def test_multi_schema_diagram_matches_five_schemas(self):
+        for rel in ("docs/API-Reference.md", "docs/Architecture.md"):
+            self.assertIn("images/multi-schema-api-v2.svg", (REPO / rel).read_text())
+        svg = (REPO / "docs" / "images" / "multi-schema-api-v2.svg").read_text()
+        self.assertIn("Five schemas and the decision contract", svg)
+        self.assertNotIn("eight client protocols", svg.lower())
+        self.assertIn("encode / rerank", svg)
+        self.assertIn("generate / decide", svg)
+
+    def test_readme_ocr_modality_matches_catalog(self):
+        rows = dict(markdown_table_rows(REPO / "README.md"))
+        self.assertEqual(rows["jina-ocr-v1"]["Modality"], "multimodal")
+
+    def test_base64_and_model_name_openai_claims_match_code(self):
+        readme = (REPO / "README.md").read_text()
+        sizing = (REPO / "docs" / "Sizing-And-Hardware.md").read_text()
+        faq = (REPO / "docs" / "FAQ.md").read_text()
+        self.assertNotIn("OpenAI SDK does this by default", readme)
+        self.assertNotIn("OpenAI SDK requests base64 by default", sizing)
+        self.assertNotIn("No application code change beyond `base_url`",
+                         (REPO / "docs" / "Deployment-Patterns.md").read_text())
+        self.assertNotIn("works without code changes",
+                         (REPO / "docs" / "Cheat-Sheet.md").read_text())
+        self.assertIn("text-embedding-3-small", faq)
+        self.assertIn("encoding_format=\"base64\"", readme)
+
+    def test_decision_image_has_no_sha_tag_so_docs_say_pin_by_digest(self):
+        for rel in ("docs/Security-And-Hardening.md", "docs/Versioning-And-Updates.md"):
+            text = (REPO / rel).read_text()
+            with self.subTest(file=rel):
+                self.assertIn("by digest", text)
+                self.assertIn("jina-decision-v1", text)
+                self.assertIn("jina-embeddings-v5.1-omni", text)
+                self.assertNotIn("`jina-ocr-v1` and `jina-decision-v1` publish only", text)
+        licensing = (REPO / "docs" / "Licensing.md").read_text()
+        self.assertIn("JINA_LICENSE_GRACE_DAYS=0 to stop on the expiry date", licensing)

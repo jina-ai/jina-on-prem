@@ -1,6 +1,6 @@
 A deployed jina-on-prem server exposes five provider API schemas on the same port, plus the Jina decision contract. Pick whichever your client already speaks - they all hit the same model.
 
-![Multi-schema API](images/multi-schema-api.svg)
+![Multi-schema API](images/multi-schema-api-v2.svg)
 
 | Schema | Endpoint | Drop-in for |
 |---|---|---|

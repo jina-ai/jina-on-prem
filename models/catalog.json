@@ -154,7 +154,7 @@
     {
       "id": "jina-decision-v1",
       "hf_repo": "jinaai/jina-decision-v1-nvfp4",
-      "revision": "61504911ac405c3767a2c797e71de1363280682c",
+      "revision": "f106be47e2b9cae08e8d2a4add7dd202d2589595",
       "type": "decision",
       "family": "decision",
       "runtime": "vllm_decision",

@@ -5,6 +5,8 @@ Two different things are called a "license" here:
 
 The rest of this page is about the second one. Nothing here changes the first.
 
+The toolkit source in this repository (the CLI and the server) is licensed under the Apache License 2.0; see `LICENSE`. Model weights keep their own licenses, listed in the [Model Catalog](Model-Catalog).
+
 By default the key never blocks a deployment. It only reports unless you set `JINA_LICENSE_MODE=enforce` for a time-boxed trial.
 
 ## Contents
@@ -97,7 +99,9 @@ Use it:
 
 Default server mode is 'warn' (fail-open): the key is a visible expiry
 signal and NEVER blocks a running deployment. Use JINA_LICENSE_MODE=enforce
-only for time-boxed trials/POCs. Renew = mint a new key + restart. No rebuild.
+only for time-boxed trials/POCs; enforce still serves an expired key for the
+14-day grace window, so add JINA_LICENSE_GRACE_DAYS=0 to stop on the expiry date.
+Renew = mint a new key + restart. No rebuild.
 ```
 
 Only the key goes to stdout; everything else goes to stderr, so `KEY=$(python jina-on-prem.py keygen ...)` captures the key alone.

@@ -128,7 +128,7 @@ def cmd_list(args):
         models = [m for m in models if m.get("type") == args.type]
         if not models:
             err(f"Error: No models with type '{args.type}'.", RED)
-            err(f"Fix: Valid types are: embedding, reranker, reader, ocr, decision, colbert, vlm", YELLOW)
+            err(f"Fix: Valid types are: embedding, reranker, reader, ocr, decision, colbert", YELLOW)
             sys.exit(EXIT_USER_ERROR)
     if args.modality:
         models = [m for m in models if m.get("modality", "text") == args.modality]
@@ -835,7 +835,7 @@ def make_parser():
                         help="Show VRAM, dims, context, license, modality")
     list_p.add_argument("--json", action="store_true",
                         help="Output as JSON to stdout (machine-readable)")
-    list_p.add_argument("--type", choices=["embedding", "reranker", "reader", "colbert", "vlm", "ocr", "decision"],
+    list_p.add_argument("--type", choices=["embedding", "reranker", "reader", "colbert", "ocr", "decision"],
                         help="Filter by model type")
     list_p.add_argument("--modality", choices=["text", "multimodal", "code"],
                         help="Filter by modality")

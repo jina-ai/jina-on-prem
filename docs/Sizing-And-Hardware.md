@@ -35,8 +35,8 @@ As a rough guide, under 10 QPS sustained CPU is fine and cheaper; above 10 QPS o
 | NVIDIA RTX PRO 6000 (Blackwell) | Supported by the vLLM-served `jina-ocr-v1` and `jina-decision-v1` images; a Transformers GPU image ships PyTorch's CUDA 12.6 wheels, which have no Blackwell kernels, and needs a cu128 build that is not tested |
 | NVIDIA DGX Spark / GB10, Grace, other ARM64 GPU hosts | Not supported by prebuilt images; an arm64 GPU build needs a Blackwell-capable CUDA and PyTorch stack validated for the card, and `bundle` offers no flag for it |
 | Docker Compose, Kubernetes | Supported; sample manifests in the repo; Kubernetes needs the NVIDIA device plugin |
-| Podman / OpenShift | The image is a normal OCI image; rootless Podman needs CDI (`--device nvidia.com/gpu=all`) instead of Docker's `--gpus all`, and OpenShift needs an SCC that permits UID 65532 and writable `/tmp` |
-| Offline registry | Tag and push the loaded `jina/<model>:<runtime>` image to your internal registry with `skopeo copy docker-daemon:... docker://...` or `docker push` |
+| Podman / OpenShift | The image is a normal OCI image; rootless Podman needs CDI (`--device nvidia.com/gpu=all`) instead of Docker's `--gpus all`, and OpenShift needs an SCC that permits UID 65532 and writable `/tmp`; commands in [Deployment Patterns -> Internal registry, Podman and systemd](Deployment-Patterns#internal-registry-podman-and-systemd) |
+| Offline registry | Tag and push the loaded `jina/<model>:<runtime>` image to your internal registry with `skopeo copy docker-daemon:... docker://...` or `docker push`; full transfer sequence in [Deployment Patterns -> Internal registry, Podman and systemd](Deployment-Patterns#internal-registry-podman-and-systemd) |
 
 Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels. The vLLM images carry their own CUDA version in the same `ai.jina.cuda.version` label: read it from the image you pulled (the published `jina-ocr-v1:gpu` reports 12.9, `jina-decision-v1:gpu` and an image bundled from this repo report 13.2). A driver older than the label falls back to CPU on Transformers images, while the vLLM images fail because they have no CPU path.
 
@@ -50,6 +50,7 @@ Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels. The vLLM images carry thei
 | jina-ocr-v1 | 24 GB | L4 (minimum); A100 / RTX PRO 6000 for volume; H100 not yet measured | GPU only; see [Document OCR](#document-ocr-jina-ocr-v1) |
 | jina-reranker-v3.5 | 3 GB | L4 | 128K context |
 | jina-embeddings-v5-omni-small | 8 GB | L4 / A10G / A100 | multimodal |
+| jina-embeddings-v5-omni-nano | 5 GB | T4 / L4 | multimodal |
 | jina-embeddings-v5-text-small | 3 GB | L4 / A10G | T4 OK with smaller batches |
 | jina-embeddings-v5-text-nano | 2 GB | T4 / L4 | CPU also fine |
 | jina-reranker-v3 | 3 GB | L4 | 128K context |
@@ -79,7 +80,7 @@ Throughput and accuracy are measured on [olmOCR-Bench](https://huggingface.co/da
 |---|---|---|
 | L4 | 0.68 | 82.5 |
 | RTX PRO 6000 | 3.45 | 82.2 |
-| A100 40 GB, from the model card | 2.57 | 83.4 |
+| A100, from the model card | 2.57 | 83.4 |
 
 The on-prem image writes about 1,075 output tokens per page against the model card's 1,085, and its overall score is within about one point of the model card's reported score. Speeds differ because the model card's A100 figure includes FastMTP; compare page rates with that difference in mind. H100 throughput is not yet measured on the on-prem image; derive it by running the benchmark on an H100 before planning capacity.
 
@@ -171,7 +172,7 @@ Same server, same image, same GPU, same inputs; only the requested `encoding_for
 
 The GPU did identical work in both columns: batch rows per forward pass were unchanged, so the entire difference is serialisation. The vectors are the same numbers: decode the base64 back to float32 and it matches the float response element for element, not approximately.
 
-The OpenAI SDK requests base64 by default, so a client built on it already gets this. Raw HTTP clients have to ask:
+The OpenAI SDK sends no `encoding_format` unless you pass `encoding_format="base64"`, and the server then returns float. SDK and raw HTTP clients both have to ask:
 
 ```bash
 curl -s http://localhost:8080/v1/embeddings \
@@ -195,8 +196,8 @@ The listwise rerankers are not covered by `scripts/benchmark.py` - it drives `Se
 
 | Model | 50-token documents | 500-token documents |
 |---|---|---|
-| reranker-v3 | 229 doc-query pairs/s | 21 doc-query pairs/s |
 | reranker-v3.5 | 193 doc-query pairs/s | 12 doc-query pairs/s |
+| reranker-v3 | 229 doc-query pairs/s | 21 doc-query pairs/s |
 
 Reranker throughput falls off sharply with document length because the whole batch goes through one forward pass. Budget by total tokens per request, not by document count.
 
@@ -254,7 +255,8 @@ Three common placements:
 - **Sidecar to the app**: jina-on-prem and the calling app on the same VM/pod. Lowest latency (localhost). Best when the app needs many embedding calls per request.
 - **Shared service**: one jina-on-prem host serving multiple apps via internal DNS. Easier to right-size; one place to patch.
 - **Behind Elasticsearch**: ES inference service calls jina-on-prem at indexing and query time. Apps talk only to ES. Cleanest for search-only stacks.
-- **Boot**: `docker run` and Compose use `--restart unless-stopped`; on a systemd-managed host, either keep that policy or wrap the same `docker run` in a unit. There is no separate jina-on-prem service process to install.
+
+`docker run` and Compose use `--restart unless-stopped`; on a systemd-managed host, wrap the same `docker run` in a unit or keep that policy (see [Deployment Patterns -> Internal registry, Podman and systemd](Deployment-Patterns#internal-registry-podman-and-systemd)). There is no separate jina-on-prem service process to install.
 
 ## Redundancy
 
@@ -274,7 +276,9 @@ for n in node-1 node-2 node-3; do
   docker save jina/jina-embeddings-v5-text-small:gpu | ssh $n "sudo ctr -n k8s.io images import -"
 done
 
-# Edit the nodeSelector to match your GPU nodes (the sample has GKE's NVIDIA-L4 label), or remove it for a CPU image.
+# Edit the nodeSelector to match your GPU nodes (the sample has GKE's NVIDIA-L4 label).
+# For a CPU image, remove the nodeSelector and the nvidia.com/gpu limit.
+# The HPA needs metrics-server; comment out the Ingress unless nginx-ingress is installed.
 kubectl apply -f k8s/jina-on-prem.yaml
 kubectl -n jina-on-prem rollout status deployment/jina-embed
 kubectl -n jina-on-prem port-forward svc/jina-embed 8080:8080

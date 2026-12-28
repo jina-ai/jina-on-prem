@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 300" role="img" aria-label="Image transfer path: source image saved to one archive, carried across the air gap, loaded or pushed into an internal registry, then pulled by target hosts">
+  <title>Image transfer through an internal registry</title>
+  <rect width="1360" height="300" fill="#FFFFFF"/>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 1 L 9 6 L 2 11" fill="none" stroke="#12233F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="100" y="96" width="240" height="112" rx="16" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <text x="220" y="142" text-anchor="middle" font-size="26" font-weight="600" fill="#12233F">Source image</text>
+    <text x="220" y="178" text-anchor="middle" font-size="22" fill="#12233F">GHCR or bundle</text>
+
+    <rect x="400" y="96" width="230" height="112" rx="16" fill="#F5EFE2" stroke="#12233F" stroke-width="3"/>
+    <text x="515" y="142" text-anchor="middle" font-size="26" font-weight="600" fill="#12233F">Archive</text>
+    <text x="515" y="178" text-anchor="middle" font-size="22" fill="#12233F">save / skopeo</text>
+
+    <line x1="690" y1="56" x2="690" y2="244" stroke="#12233F" stroke-width="2.4" stroke-dasharray="10 10"/>
+    <text x="690" y="42" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">air gap</text>
+
+    <rect x="750" y="96" width="250" height="112" rx="16" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <text x="875" y="142" text-anchor="middle" font-size="26" font-weight="600" fill="#12233F">Internal registry</text>
+    <text x="875" y="178" text-anchor="middle" font-size="22" fill="#12233F">load / push</text>
+
+    <rect x="1060" y="96" width="210" height="112" rx="16" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+    <text x="1165" y="142" text-anchor="middle" font-size="26" font-weight="600" fill="#12233F">Target hosts</text>
+    <text x="1165" y="178" text-anchor="middle" font-size="22" fill="#12233F">docker pull</text>
+
+    <g stroke="#12233F" stroke-width="3" fill="none" marker-end="url(#arrow)">
+      <path d="M 344 152 H 392"/>
+      <path d="M 634 152 H 742"/>
+      <path d="M 1004 152 H 1052"/>
+    </g>
+  </g>
+</svg>

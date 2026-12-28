@@ -122,7 +122,7 @@ Which model is under which license: the License column of the [Model Catalog](Mo
 ## Key technical guarantees
 
 1. Data and queries never leave the deployment host: `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` are baked into the image. The one outbound code path is the media URL fetch, reachable only by a request that carries an `http(s)` media URL; see [Security & Hardening](Security-And-Hardening#the-one-outbound-path).
-2. OpenAI-compatible: any client using `openai.OpenAI(base_url=...)` works without code changes.
+2. OpenAI-compatible: point `openai.OpenAI(base_url=...)` at the deployment and send the image's catalog id (or omit `model`); any other model name returns HTTP 400.
 3. The air-gap is verifiable: run [`verify-offline.sh`](https://github.com/jina-ai/jina-on-prem/blob/main/verify-offline.sh), which serves the image with no network at all and checks that it cannot reach out. The source code is public on GitHub and auditable.
 
 ## Common first-mile errors

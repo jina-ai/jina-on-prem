@@ -10,7 +10,10 @@
 #        scp MODEL.tar node-1:/tmp/ && ssh node-1 "sudo ctr -n k8s.io images import /tmp/MODEL.tar"
 #      Docker-runtime nodes:
 #        docker save jina/jina-embeddings-v5-text-small:gpu | ssh node-1 "docker load"
-#   2) kubectl apply -f k8s/jina-on-prem.yaml
+#   2) For a CPU image, remove the nodeSelector and the nvidia.com/gpu
+#      resource limit. The HPA needs metrics-server; comment out the Ingress
+#      unless an nginx-ingress controller is installed.
+#      kubectl apply -f k8s/jina-on-prem.yaml
 #   3) kubectl port-forward svc/jina-embed 8080:8080
 #   4) curl http://localhost:8080/health
 #

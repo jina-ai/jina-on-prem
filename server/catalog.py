@@ -82,6 +82,16 @@ def is_known(model_id: str) -> bool:
     return model_id.split("/")[-1] in _catalog or model_id in _catalog
 
 
+def ids_with_modality(modality: str) -> tuple[str, ...]:
+    """Catalog ids whose modality is ``modality``, sorted.
+
+    Derived from the catalog so a refusal message cannot advertise a model
+    this project does not ship.
+    """
+    return tuple(sorted(entry["id"] for entry in _catalog.values()
+                        if entry.get("modality", "text") == modality))
+
+
 def spec_for(model_id: str) -> ModelSpec:
     short_id = model_id.split("/")[-1] if "/" in model_id else model_id
     entry = _catalog.get(short_id) or _catalog.get(model_id)

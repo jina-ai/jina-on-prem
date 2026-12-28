@@ -11,8 +11,11 @@ Yes. Any catalog model, including CC-BY-NC-4.0 models, may be downloaded and eva
 **How do we issue a trial key for an on-prem client?**
 Mint it on any machine with this repo: `python jina-on-prem.py keygen --sub "CLIENT" --days 14`. Send the client the `JINA-eyJ...` string printed on stdout, and they start the container with `-e JINA_LICENSE_KEY="JINA-eyJ..."`. A trial that must stop on its expiry date also sets `-e JINA_LICENSE_MODE=enforce -e JINA_LICENSE_GRACE_DAYS=0`; `enforce` alone keeps serving an expired key for the 14-day grace window. A key is unscoped unless `--category` (`text`, `multimodal`, `reranker`, `reader`, `decision`) restricts it, and `/health` reports the image's `category` with no key set. The key is the offline entitlement signal, not the commercial trial license, which still comes from [Elastic sales](https://www.elastic.co/contact). Steps: [Licensing](Licensing#issue-and-deploy-a-key).
 
+**How is a CPU-only deployment metered?**
+The software does not meter usage: there is no token counting for billing, no telemetry and no phone-home ([Licensing -> Capabilities and limits](Licensing#capabilities-and-limits)). CPU and GPU images run the same model and the same optional license key, which is an expiry signal only. Pricing is the same for CPU-only and GPU deployments; contact [Elastic sales](https://www.elastic.co/contact) for the quote.
+
 **Is Jina On-Prem included in my Elastic Enterprise subscription?**
-No. It is a separate commercial license with its own entitlement and pricing. Contact [Elastic sales](https://www.elastic.co/contact).
+No. It is a separate commercial license with its own entitlement and pricing, and Elastic Inference Service (EIS) is a hosted service, not a self-managed deployment. Contact [Elastic sales](https://www.elastic.co/contact).
 
 **Does `jina-decision-v1` have commercial support?**
 No. `jina-decision-v1` is experimental: it is not sold commercially and has no support commitments. It is published for evaluation and integration testing.
@@ -52,10 +55,13 @@ The bundle has the weights frozen. The deployed container keeps working regardle
 ## Integration
 
 **Is it OpenAI-compatible?**
-Yes. `POST /v1/embeddings` accepts and returns the OpenAI schema. Drop in with `openai.OpenAI(base_url=...)`.
+Yes. `POST /v1/embeddings` accepts and returns the OpenAI schema. Point `openai.OpenAI(base_url=...)` at the deployment and send this image's catalog id (or omit `model`); a stock OpenAI model name such as `text-embedding-3-small` returns HTTP 400 naming the model this image serves.
 
 **Does it work with Elasticsearch inference service?**
 Yes for text embeddings and rerankers: register embeddings as `service: openai` and rerankers as `service: cohere`. Multimodal embeddings cannot be registered through Elasticsearch's local `openai` text-embedding service today. The `jinaai` service is hosted-cloud only. See [Elasticsearch Integration -> Limits in Elasticsearch](Elasticsearch-Integration#limits-in-elasticsearch).
+
+**Is `jina-embeddings-v5.1-omni` available through EIS?**
+Not yet. As of 2026-12-25 it is available on the hosted Jina API, jina-on-prem and Hugging Face; EIS enablement is still pending. On-prem it ships as `jina-embeddings-v5.1-omni-small` and `-nano`, and you call the container directly or through your own proxy in front of Elasticsearch.
 
 **Can Elasticsearch `document_extraction` use an air-gapped Reader?**
 No. The `document_extraction` task type calls Jina Reader through EIS; a self-hosted cluster with network access can reach it through Cloud Connect, but an air-gapped cluster cannot, and Elasticsearch does not accept a custom endpoint for an open-source Reader deployment. `jina-ocr-v1` is available on-premise and can be called by your application to convert page images to Markdown before indexing, but it is not wired into Elasticsearch's `document_extraction` task. `ReaderLM-v2` and `reader-lm-*` are separate HTML-to-Markdown generation models, not the Jina Reader product.

@@ -1,7 +1,7 @@
 ### Start here
 
 - [Home](Home)
-- [Why On-Prem?](Why-On-Prem)
+- [Why On-Prem](Why-On-Prem)
 - [Quick Start](Quick-Start)
 
 ### Choose

@@ -176,14 +176,20 @@ On the target host:
 docker load < jina-MODEL-cpu.tar.gz
 docker run -d -p 8080:8080 jina/MODEL:cpu
 curl http://localhost:8080/health
+
+# GPU runtime
+docker load < jina-MODEL-gpu.tar.gz
+docker run -d --gpus all --shm-size=2g -p 8080:8080 jina/MODEL:gpu
 ```
+
+For an internal registry, Podman, OpenShift or a systemd-managed host, see [Deployment Patterns -> Internal registry, Podman and systemd](Deployment-Patterns#internal-registry-podman-and-systemd).
 
 That's the entire air-gapped deploy. The image has `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` baked in - any code path that would call out to Hugging Face fails immediately rather than silently downloading.
 
 ## Caveats worth knowing before you build
 
 - Each model's `transformers` version is pinned. See [Troubleshooting -> Transformers version pins](Troubleshooting#transformers-version-pins).
-- Reranker models load as `CrossEncoder`, not `SentenceTransformer`. Handled in the server, relevant only if you `serve` directly.
+- Rerankers do not all load the same way: v1, v2 and `jina-reranker-m0` use `CrossEncoder`, `jina-reranker-v3` and `v3.5` load their own ranking model, and ColBERT uses `pylate`. Handled in the server, relevant only if you `serve` directly.
 - v5-omni and v5.1-omni models need ~30 GB free disk during build.
 - The bundle deletes each model repo's `requirements.txt` to prevent runtime auto-upgrade. This is intentional.
 - A GPU bundle can run for the better part of an hour, so run it under `nohup` or `tmux` and write the output tarball and log to persistent disk. On a preemptible or spot instance it will otherwise die with your session.

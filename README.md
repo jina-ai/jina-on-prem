@@ -39,7 +39,7 @@ docker load < jina-embeddings-v5-text-nano-cpu.tar.gz
 docker run -p 8080:8080 jina/jina-embeddings-v5-text-nano:cpu
 ```
 
-> **Non-x86 hosts?** Prebuilt images are `linux/amd64` only, so `docker pull` fails on arm64 (Apple Silicon, Grace/GB10, arm servers) unless you pass `--platform linux/amd64`. `pull-prebuilt.sh` does that fallback for CPU images. GPU emulation under QEMU is not supported, so an arm64 GPU host needs an arm64 build; see [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#supported-platforms).
+> **Non-x86 hosts?** Prebuilt images are `linux/amd64` only, so `docker pull` fails on arm64 (Apple Silicon, Grace/GB10, arm servers) unless you pass `--platform linux/amd64`. `pull-prebuilt.sh` falls back to `--platform linux/amd64` automatically when no manifest matches the host; on an arm64 host a GPU image pulled that way is an amd64 image for transfer to an amd64 GPU host, not runnable here. QEMU emulation cannot use an NVIDIA GPU, so an arm64 GPU host needs an arm64 build; see [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#supported-platforms).
 
 ### Bundle from scratch
 
@@ -51,7 +51,7 @@ python jina-on-prem.py bundle --model jina-embeddings-v5-text-nano --cpu-only --
 
 ### Deploy (air-gapped machine)
 
-Docker is the only runtime requirement.
+Docker 24+ is the only runtime requirement for CPU images; GPU images also need an NVIDIA driver and the NVIDIA Container Toolkit (see Prerequisites).
 
 ```bash
 docker load < MODEL.tar.gz
@@ -78,7 +78,7 @@ python3 -m pip install openai requests   # uv works too
 python examples/python_client.py
 ```
 
-Drops in via OpenAI SDK with `base_url="http://your-host:8080/v1"`.
+Drops in via OpenAI SDK with `base_url="http://your-host:8080/v1"` and the image's catalog id (or omit `model`); any other model name returns HTTP 400.
 
 ## Models
 
@@ -89,7 +89,7 @@ Supported: embeddings (v5.1, v5, v4, v3, v2, v1, code), rerankers, readers, docu
 | `jina-embeddings-v5.1-omni-small` | embedding | multimodal | 2.13B | ~8GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-small) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-small) |
 | `jina-embeddings-v5.1-omni-nano` | embedding | multimodal | 1.22B | ~5GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-nano) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5.1-omni-nano) |
 | `jina-decision-v1` | decision | text | 25.2B | ~24GB | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-decision-v1) only, see [Models served on vLLM](#models-served-on-vllm) |
-| `jina-ocr-v1` | OCR | page image to Markdown | 3.4B | ~24GB | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-ocr-v1) only, see [Models served on vLLM](#models-served-on-vllm) |
+| `jina-ocr-v1` | OCR | multimodal | 3.4B | ~24GB | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-ocr-v1) only, see [Models served on vLLM](#models-served-on-vllm) |
 | `jina-reranker-v3.5` | reranker | text | 0.6B | ~3GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-reranker-v3.5) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-reranker-v3.5) |
 | `jina-embeddings-v5-omni-small` | embedding | multimodal | 1.74B | ~8GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-small) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-small) |
 | `jina-embeddings-v5-omni-nano` | embedding | multimodal | 1.04B | ~5GB | [cpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-nano) / [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-embeddings-v5-omni-nano) |
@@ -125,7 +125,7 @@ Where the batcher earns its keep, and where it does not:
 - **Many clients sending one or a few inputs each**: this is the case it exists for.
 - **Few clients sending large `input` arrays**: no gain. The client is already batching, and `:gpu` is the simpler choice.
 
-Whichever image you run, ask for `encoding_format: "base64"`: same numbers, and up to **2.6× the throughput** on bulk requests in [our measurement](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#ask-for-base64-embeddings), because a 768-dimension vector goes out as one string instead of 768 JSON floats. The OpenAI SDK does this by default. Tunable via `JINA_BATCH_TOKENS`, `JINA_BATCH_WAIT_MS` and `JINA_DTYPE`, with defaults baked in.
+Whichever image you run, ask for `encoding_format: "base64"`: same numbers, and up to **2.6× the throughput** on bulk requests in [our measurement](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#ask-for-base64-embeddings), because a 768-dimension vector goes out as one string instead of 768 JSON floats. The OpenAI SDK sends no `encoding_format` unless you pass `encoding_format="base64"`, and the server defaults to float. Tunable via `JINA_BATCH_TOKENS`, `JINA_BATCH_WAIT_MS` and `JINA_DTYPE`, with defaults baked in.
 
 Which image for which traffic, the measured `:gpu` / `:gpu-opt` comparison, and image sizes: [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#gpu-dynamic-batching-the-gpu-opt-images).
 
@@ -218,6 +218,8 @@ curl -s http://localhost:8080/health   # shows license status; every GET, /healt
 ```
 
 The default `warn` mode always serves; a missing, expired or invalid key only logs and shows in `/health`. Blocking returns 403 only when you opt in with `JINA_LICENSE_MODE=enforce` for a time-boxed trial, and an expired key still gets a 14-day grace window (`JINA_LICENSE_GRACE_DAYS=0` for a strict cutoff). The signing secret ships in the image, so this is a compliance signal, not an access control. Details: [Licensing wiki](https://github.com/jina-ai/jina-on-prem/wiki/Licensing).
+
+This repository's toolkit source (CLI and server) is licensed under the Apache License 2.0; see [`LICENSE`](LICENSE). Model weights keep their own licenses, listed in the [Model Catalog](https://github.com/jina-ai/jina-on-prem/wiki/Model-Catalog).
 
 ## Architecture
 

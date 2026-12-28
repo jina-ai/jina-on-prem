@@ -21,7 +21,7 @@ What the container does and does not do on a network, and what you have to add a
 - No license server, no phone-home, no telemetry, no usage reporting. The optional [license key](Licensing) is verified locally with an HMAC comparison and never contacts anything.
 - The image is built once on a connected machine, transferred through your change-control process, and runs on disconnected machines indefinitely.
 - The CLI and the server source are Apache-2.0 and auditable. Model weights carry their own license, per the [Model Catalog](Model-Catalog).
-- The image contents are fixed at build time. Pull by digest, or by the immutable `-<sha>` tag rather than `:cpu` / `:gpu`, if your process requires the bytes to be pinned.
+- The image contents are fixed at build time. Pull by digest, or by the immutable `-<sha>` tag where published rather than the moving `:cpu` / `:gpu` tags, if your process requires the bytes to be pinned (`jina-decision-v1` and the two `jina-embeddings-v5.1-omni` images publish no `-<sha>` tag, so pin those by digest).
 
 For the request lifecycle and a step-by-step of why nothing leaves, see [Why On-Prem → What "air-gap" means in this project](Why-On-Prem#what-air-gap-means-in-this-project). To prove it on your own hardware, see [Verifying the air gap](Troubleshooting#verifying-the-air-gap).
 
@@ -98,7 +98,7 @@ Images use current Wolfi and distroless bases, with the vLLM release image as th
 | Terminate TLS at a proxy in front | The server speaks plain HTTP |
 | Authenticate at that proxy or gateway | Same reason |
 | Run with `--read-only`, `--cap-drop ALL` | Nothing needs a writable filesystem or extra capabilities, and the image already runs as a non-root user |
-| Pin the image by digest or `-<sha>` tag | `:cpu` and `:gpu` move when a new build is published |
+| Pin the image by digest or `-<sha>` tag where published | `:cpu` and `:gpu` move when a new build is published; `jina-decision-v1` and the two `jina-embeddings-v5.1-omni` images publish no `-<sha>` tag, so use a digest |
 | Restrict container egress at the network layer | Makes the request-carried media-URL path unusable and proves the air gap; text-only models refuse media before fetching |
 | Scan the image on arrival | It is a normal OCI image; your existing scanner applies |
 

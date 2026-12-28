@@ -72,7 +72,7 @@ docker stop jina-blue
 docker rm jina-blue
 ```
 
-For Kubernetes, use a normal `Deployment` rollout (`kubectl -n jina-on-prem set image deployment/jina-embed jina-embed=REGISTRY/MODEL:gpu-<sha>`, with the `-<sha>` tag your cluster's registry holds). Default rolling update handles this.
+For Kubernetes, use a normal `Deployment` rollout (`kubectl -n jina-on-prem set image deployment/jina-embed jina-embed=REGISTRY/MODEL:gpu-<sha>`, with the `-<sha>` tag your cluster's registry holds; where only the moving `:gpu` tag is published, pin by digest instead). Default rolling update handles this.
 
 ## Embedding determinism across versions
 
@@ -144,7 +144,7 @@ In a regulated environment you will usually need to track:
 |---|---|
 | Bundle SHA | `sha256sum jina-MODEL-cpu.tar.gz` |
 | Image digest | `docker inspect --format='{{index .RepoDigests 0}}' jina/MODEL:cpu` for a pulled image. One loaded from a bundle tarball has no registry digest; use `--format='{{.Id}}'` there. |
-| Source commit | The `<runtime>-<sha>` tag of a prebuilt image; `LABEL org.opencontainers.image.source` names only the repo URL |
+| Source commit | The `<runtime>-<sha>` tag of a prebuilt image where published; `jina-decision-v1` and both `jina-embeddings-v5.1-omni` images publish no `-<sha>` tag yet, so pin those by digest. `LABEL org.opencontainers.image.source` names only the repo URL |
 | Build date | `docker inspect --format='{{.Created}}' jina/MODEL:cpu` |
 | Dependency lockfile | `models/catalog.json` `deps` block per model |
 

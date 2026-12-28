@@ -101,11 +101,12 @@ if endpoint == "/v1/embeddings":
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
             w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / 16000))) for i in range(8000)))
         audio_b64 = base64.b64encode(wav.getvalue()).decode()
+        stream = b"BT /F1 18 Tf 20 100 Td (Offline PDF test) Tj ET"
         pdf_objects = [
             b"<< /Type /Catalog /Pages 2 0 R >>",
             b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-            b"<< /Length 44 >>\nstream\nBT /F1 18 Tf 20 100 Td (Offline PDF test) Tj ET\nendstream",
+            b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
             b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
         ]
         pdf = bytearray(b"%PDF-1.4\n")
@@ -122,11 +123,15 @@ if endpoint == "/v1/embeddings":
         # Every multimodal embedding model takes images. Only the omni models
         # take audio and PDF; v4 and clip accept images only and answer 400 for
         # the other two, which is not an air-gap failure.
+        # A 1-frame 64x64 H.264 MP4, generated offline; exercises the video
+        # decode path (PyAV) that the audio WAV probe does not touch.
+        video_b64 = "AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMVbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAAfQAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAkB0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAAfQAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAEAAAABAAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAH0AAAAAAABAAAAAAG4bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAIABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABY21pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAASNzdGJsAAAAv3N0c2QAAAAAAAAAAQAAAK9hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAEAAQABIAAAASAAAAAAAAAABFUxhdmM2Mi4xMS4xMDAgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANWF2Y0MBZAAK/+EAGGdkAAqs2UQmwEQAAAMABAAAAwAQPEiWWAEABmjr48siwP34+AAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAt0AAAAAAAAAAYc3R0cwAAAAAAAAABAAAAAQAAIAAAAAAcc3RzYwAAAAAAAAABAAAAAQAAAAEAAAABAAAAFHN0c3oAAAAAAAAC3QAAAAEAAAAUc3RjbwAAAAAAAAABAAADRQAAAGF1ZHRhAAAAWW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALGlsc3QAAAAkqXRvbwAAABxkYXRhAAAAAQAAAABMYXZmNjIuMy4xMDAAAAAIZnJlZQAAAuVtZGF0AAACrQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NSByMzIyMiBiMzU2MDVhIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyNSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTIgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MSBiX2JpYXM9MCBkaXJlY3Q9MSB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTI1MCBrZXlpbnRfbWluPTIgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAoZYiEABL//ujJ/MsqaJzUYFnBgotZpxzCPR0j/rkHZkvIIcFZB4uJwQ=="
         probes = {
             "image": {"input": [{"type": "image_base64", "image_base64": {"base64": image_b64, "mime_type": "image/png"}}]},
         }
         if "omni" in (health.get("model") or "").lower():
             probes["audio"] = {"input": [{"type": "audio_base64", "audio_base64": {"base64": audio_b64, "mime_type": "audio/wav"}}]}
+            probes["video"] = {"input": [{"type": "video_base64", "video_base64": {"base64": video_b64, "mime_type": "video/mp4"}}]}
             probes["pdf"] = {"input": [{"type": "pdf_base64", "pdf_base64": {"base64": pdf_b64, "mime_type": "application/pdf"}}]}
         for kind, payload in probes.items():
             media_body = post(endpoint, payload)
@@ -139,8 +144,8 @@ if endpoint == "/v1/embeddings":
                 vector = item.get("embedding") or item.get("embeddings")
                 if not vector or (isinstance(vector[0], float) and all(v == 0.0 for v in vector)):
                     failures.append(f"{kind} embedding is missing or all zeros")
-                elif kind == "image" and vector == text_vector:
-                    failures.append("image embedding equals the text embedding; media path ignored")
+                elif kind in ("image", "audio", "video") and vector == text_vector:
+                    failures.append(f"{kind} embedding equals the text embedding; media path ignored")
 elif endpoint == "/v1/rerank":
     body = post(endpoint, {"query": QUERY, "documents": DOCS, "top_n": 5})
     for key in ("model", "object", "usage", "results"):
@@ -169,9 +174,9 @@ elif endpoint == "/v1/decisions":
                 "instructions": "Which team should take this?",
                 "criteria": {"billing": "Charges and refunds",
                               "support": "Technical failures",
-                              "sales": "Questions about buying"},
+                              "sales": None},
             },
-            "blocked": {"type": "noul", "instructions": "Is the customer blocked right now?"},
+            "blocked": {"type": "noul"},
             "severity": {
                 "type": "score",
                 "instructions": "How severe is the customer impact?",
@@ -273,6 +278,14 @@ test_image() {
     local IMAGE="$1"
     local NAME="airgap-$(echo "$IMAGE" | tr '/:.' '---')"
     echo "--- $IMAGE ---" | tee -a "$LOGFILE"
+
+    # Running a GPU image without --gpus all silently exercises the CPU
+    # fallback and would pass while the GPU path is broken.
+    if [[ ( "$IMAGE" == *:gpu || "$IMAGE" == *:gpu-opt ) && "${GPU:-0}" != "1" ]]; then
+        echo "  FAIL: GPU image requires GPU=1 (without --gpus all it would test the CPU fallback)" | tee -a "$LOGFILE"
+        FAILED=$((FAILED + 1))
+        return
+    fi
 
     docker rm -f "$NAME" >/dev/null 2>&1
     if ! docker run --rm -d --name "$NAME" --network none --shm-size=2g \

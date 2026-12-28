@@ -90,7 +90,7 @@ client = OpenAI(base_url="http://your-host:8080/v1", api_key="not-needed")
 client.embeddings.create(model="jina-embeddings-v5-text-nano", input=["Hello"])
 ```
 
-That's it. No application code change beyond `base_url`.
+That's it: change `base_url` and set `model` to the deployed image's catalog id (or omit it). A stock OpenAI model name returns HTTP 400 naming the model this image serves.
 
 ## Scenario C - Multilingual support across 119+ languages
 
@@ -185,6 +185,86 @@ docker run --gpus all --shm-size=2g -p 8080:8080 ghcr.io/jina-ai/jina-on-prem/ji
 ```
 
 Send several pages concurrently rather than one after another: the engine batches the requests in flight, so throughput rises with concurrency.
+
+## Internal registry, Podman and systemd
+
+![Image transfer through an internal registry](images/airgap-registry-transfer.svg)
+
+### Internal registry across the air gap
+
+Push the image to a registry the air-gapped side can reach from a connected machine, or carry one archive across with no network path:
+
+```bash
+# Connected machine, with Docker
+docker pull ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5.1-omni-small:gpu
+docker tag ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5.1-omni-small:gpu \
+  registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu
+docker push registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu
+
+# No Docker daemon on the staging host: skopeo copies registry to registry
+skopeo copy --override-os linux --override-arch amd64 \
+  docker://ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5.1-omni-small:gpu \
+  docker://registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu
+
+# No network path between the two sides: one archive crosses the gap, then push
+skopeo copy docker://ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5.1-omni-small:gpu \
+  docker-archive:jina-omni-small-gpu.tar
+# on the other side, after carrying the archive:
+skopeo copy docker-archive:jina-omni-small-gpu.tar \
+  docker://registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu
+
+# On a Docker host that pulls from the internal registry
+docker pull registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu
+docker tag registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu jina/jina-embeddings-v5.1-omni-small:gpu
+```
+
+Add `--dest-tls-verify=false` or `--dest-creds user:pass` (or `docker login`) only when your registry needs them. A containerd node without Docker imports the archive with `sudo ctr -n k8s.io images import jina-omni-small-gpu.tar`. For Kubernetes, set `image:` in [`k8s/jina-on-prem.yaml`](https://github.com/jina-ai/jina-on-prem/blob/main/k8s/jina-on-prem.yaml) to the registry path; if the registry is private, create a pull secret and attach it to the pod's service account:
+
+```bash
+kubectl -n jina-on-prem create secret docker-registry regcred \
+  --docker-server=registry.internal.example --docker-username=USER --docker-password=PASS
+kubectl -n jina-on-prem patch serviceaccount default \
+  -p '{"imagePullSecrets":[{"name":"regcred"}]}'
+kubectl -n jina-on-prem set image deployment/jina-embed \
+  jina-embed=registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu
+```
+
+### Podman
+
+Podman loads and saves the same archives (`podman load -i MODEL.tar.gz`, `podman save`). CPU images run with no extra flags. For GPU images, generate the NVIDIA CDI spec once on the host and pass the device:
+
+```bash
+sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
+podman run -d --name jina-nano -p 8080:8080 jina/jina-embeddings-v5-text-nano:cpu
+podman run -d --name jina-omni --device nvidia.com/gpu=all --shm-size=2g \
+  -p 8080:8080 jina/jina-embeddings-v5.1-omni-small:gpu
+```
+
+Rootless Podman uses the same `--device nvidia.com/gpu=all` once the CDI spec is installed. Add `--security-opt label=disable` only if an SELinux policy blocks the bind mount or device.
+
+### OpenShift
+
+Apply the shipped manifest with `oc apply -f k8s/jina-on-prem.yaml` after changing the image reference. The image already runs as UID 65532, and the manifest supplies writable `/tmp` and `/dev/shm` emptyDir volumes. The default `restricted-v2` SCC admits a fixed non-root UID; if your cluster enforces its own UID range, use an SCC that permits UID 65532 and `emptyDir` (for example `oc adm policy add-scc-to-user nonroot-v2 -z default`), and confirm the policy with your cluster administrator.
+
+### systemd host
+
+```ini
+# /etc/systemd/system/jina-on-prem.service
+[Unit]
+Description=jina-on-prem
+Requires=docker.service
+After=docker.service
+
+[Service]
+Restart=always
+RestartSec=5
+ExecStart=/usr/bin/docker run --rm --name jina-embeddings --env-file /etc/jina-on-prem.env -p 127.0.0.1:8080:8080 jina/jina-embeddings-v5-text-nano:cpu
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Create `/etc/jina-on-prem.env` (it can be empty, or carry `JINA_LICENSE_KEY=...`), then `sudo systemctl daemon-reload && sudo systemctl enable --now jina-on-prem`. For a GPU image add `--gpus all --shm-size=2g` to `ExecStart`.
 
 ## Next
 
