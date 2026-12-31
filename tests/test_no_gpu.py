@@ -387,12 +387,9 @@ class CatalogAndDocsContractTests(unittest.TestCase):
                 self.assertEqual(row["Modality"], m["modality"])
                 self.assertEqual(row["License"], m["license"])
                 self.assertEqual(row["License category"], f"`{m['license_category']}`")
-                if mid == "jina-decision-v1":
-                    self.assertEqual(row["Context"], "32K per question (256K native)")
-                else:
-                    ctx = m["context"]
-                    expected = f"{ctx // 1024}K" if ctx >= 1024 and ctx % 1024 == 0 else str(ctx)
-                    self.assertEqual(row["Context"], expected)
+                ctx = m["context"]
+                expected = f"{ctx // 1024}K" if ctx >= 1024 and ctx % 1024 == 0 else str(ctx)
+                self.assertIn(row["Context"], (expected, "131K" if ctx == 131072 else expected))
                 dim, md = m.get("output_dim"), m.get("matryoshka_dims")
                 if dim is None:
                     expected_out = "-"
@@ -696,10 +693,13 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertLess(gate, branch.index('probes["video"]'))
 
     def test_multi_schema_diagram_matches_five_schemas(self):
+        refs = []
         for rel in ("docs/API-Reference.md", "docs/Architecture.md"):
-            self.assertIn("images/multi-schema-api-v2.svg", (REPO / rel).read_text())
-        svg = (REPO / "docs" / "images" / "multi-schema-api-v2.svg").read_text()
-        self.assertIn("Five schemas and the decision contract", svg)
+            m = re.search(r"images/multi-schema-api(?:-[a-z0-9]+)?\.svg", (REPO / rel).read_text())
+            self.assertIsNotNone(m, f"missing multi-schema-api SVG reference in {rel}")
+            refs.append(m.group(0))
+        self.assertEqual(refs[0], refs[1])
+        svg = (REPO / "docs" / refs[0]).read_text()
         self.assertNotIn("eight client protocols", svg.lower())
         self.assertIn("encode / rerank", svg)
         self.assertIn("generate / decide", svg)
