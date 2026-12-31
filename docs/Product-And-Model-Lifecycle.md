@@ -62,7 +62,7 @@ This is why the lifecycle below separates **runtime maintenance** (which we do, 
 
 ## Lifecycle stages
 
-Every jina-on-prem model generation is in exactly one stage. The stage describes the **level of maintenance and support we commit to** - never whether the model still runs for you.
+Each model generation named in the table below is in exactly one stage. The stage describes the **level of maintenance and support we commit to** - never whether the model still runs for you.
 
 | Stage | What it means | New deployments | Your existing deployment runs? | Runtime maintenance (CVE / deps / bug fixes) | Support (Q&A, guidance) |
 |---|---|---|---|---|---|
@@ -127,12 +127,14 @@ Generation-level status. Individual model IDs and per-model licenses are in the 
 | Text embedding | `jina-embeddings-v5-text-small` / `-nano` (GA 2026-02-18) | `jina-embeddings-v3` (Maintenance) | v2 base models are Apache-2.0; any model can be evaluated for non-commercial use |
 | Multimodal embedding | `jina-embeddings-v5.1-omni-small` / `-nano` (GA 2026-12-18) | `jina-embeddings-v5-omni-small` / `-nano`, `jina-embeddings-v4` (Legacy; Qwen Research License), `jina-clip-v2` | v5.1 supersedes v5-omni; v4 and clip-v2 legacy |
 | Code embedding | `jina-code-embeddings-1.5b` / `0.5b` (GA 2025-09-01) | - | |
-| Reranker | `jina-reranker-v3.5` (GA 2026-07-27) | `jina-reranker-v3` (GA 2025-10-01), `jina-reranker-m0` (multimodal), `jina-reranker-v2-base-multilingual` | |
+| Reranker | `jina-reranker-v3.5` (GA 2026-07-27) | `jina-reranker-v3` (GA 2025-10-01), `jina-reranker-m0`, `jina-reranker-v2-base-multilingual` | |
 | Reader / HTML-to-Markdown | `ReaderLM-v2` (GA 2025-01-16) | `reader-lm-1.5b` / `-0.5b` | |
 | Document OCR | `jina-ocr-v1` (GA 2026-09-14) | - | GPU only; served on vLLM |
 | Decision | - | `jina-decision-v1` (Experimental, released 2026-12-15) | Experimental: no support commitments, not sold commercially; GPU only; served on vLLM |
 
 > Dates are model GA (initial public release) dates from the official model catalog. This table is generation-level planning guidance; it is not a commitment to retire any model on a specific date, because jina-on-prem models are not retired.
+
+Models not named in the table (the v2 text embeddings, `jina-embedding-b-en-v1`, `jina-clip-v1`, the ColBERT models and the v1 rerankers) remain available under their own licenses in the [Model Catalog](Model-Catalog).
 
 ## FAQ
 

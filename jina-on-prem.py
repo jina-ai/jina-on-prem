@@ -865,7 +865,7 @@ def make_parser():
     bundle_p.add_argument("--model", metavar="MODEL_ID",
                           help="Model ID (run 'list' to see all)")
     bundle_p.add_argument("--output", "-o", metavar="FILE",
-                          help="Output .tar.gz path (default: jina-<model>-<runtime>.tar.gz)")
+                          help="Output .tar.gz path (default: <model>-<runtime>.tar.gz)")
     bundle_p.add_argument("--hf-token", dest="hf_token", metavar="TOKEN",
                           default=os.environ.get("HF_TOKEN"),
                           help="HuggingFace token for gated models (default: $HF_TOKEN; "

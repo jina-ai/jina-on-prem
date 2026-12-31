@@ -72,7 +72,7 @@ PLATFORM=""
 HOST_ARCH=$(uname -m)
 if [[ ( "$HOST_ARCH" == "aarch64" || "$HOST_ARCH" == "arm64" ) && "$RUNTIME" == gpu* ]]; then
   echo "Warning: prebuilt GPU images are linux/amd64; emulation under QEMU cannot use an NVIDIA GPU." >&2
-  echo "Build a native arm64 image for an ARM64 GPU host. See Sizing & Hardware -> Supported platforms." >&2
+  echo "There is no supported native arm64 GPU build path today. See Sizing & Hardware -> Supported platforms." >&2
 fi
 
 echo "Pulling $SRC ..."

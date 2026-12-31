@@ -2,7 +2,7 @@ How to build your own bundle from scratch. Use this when:
 
 - The model you want isn't in the [prebuilt list](Model-Catalog)
 - You need to pin different dependency versions
-- Your policy forbids `docker pull` from third-party registries
+- Your policy routes base images and packages through an internal mirror (see Required outbound access)
 
 Output: a single self-contained `.tar.gz`. Bundle once, transfer, run forever offline.
 
@@ -43,10 +43,10 @@ Required outbound access during a connected build:
 | Build | Hosts |
 |---|---|
 | Transformers images (all) | `huggingface.co`, `cgr.dev`, Wolfi package indexes (`packages.wolfi.dev/os`, `apk.cgr.dev/chainguard`), PyPI, `download.pytorch.org` |
-| vLLM images (`jina-ocr-v1`, `jina-decision-v1`) | the same, plus Docker Hub for `vllm/vllm-openai` |
+| vLLM images (`jina-ocr-v1`, `jina-decision-v1`) | only `huggingface.co` and Docker Hub for `vllm/vllm-openai` |
 | Official base stage only | `docker.elastic.co` |
 
-A gated Hugging Face repository also needs `HF_TOKEN`. Behind a firewall, allow-list these hosts before starting a build.
+A gated Hugging Face repository also needs `HF_TOKEN`. Behind a firewall, allow-list the hosts for the build you run before starting. The Dockerfiles reference these hosts directly and the CLI has no mirror flag; if policy blocks them, mirror the hosts and point Docker, pip and Hugging Face at the mirror through their usual configuration.
 
 ## Bundle on your own machine
 
@@ -86,7 +86,10 @@ python3 jina-on-prem.py bundle --model MODEL --cpu-only   # CPU image
 python3 jina-on-prem.py bundle --model MODEL --yes        # non-interactive (CI)
 
 python3 jina-on-prem.py deploy --image PATH.tar.gz        # load + run (testing)
+python3 jina-on-prem.py deploy --image MODEL-gpu.tar.gz --gpu   # GPU
+# deploy also accepts --port, --detach and --name
 python3 jina-on-prem.py serve --model MODEL               # no Docker, requires deps installed
+python3 jina-on-prem.py serve --model MODEL --device cpu  # force CPU
 ```
 
 Backward-compatible aliases: `pack` -> `bundle`, `load` -> `deploy`.
@@ -127,7 +130,7 @@ If unsure, build both. The runtime host decides which to load.
 
 ## Base image
 
-A bundle builds on Chainguard's `cgr.dev/chainguard/wolfi-base`, which anyone can pull, and installs Python 3.11 from Wolfi's package repository. The base is pinned by digest in `docker/Dockerfile.cpu` and `docker/Dockerfile.gpu`, and so are the `python-3.11` package and the OpenSSL it was built against, by version, to what the prebuilt images carry: a bundle runs the same interpreter as a prebuilt image rather than whatever Wolfi published on the day it is built. Wolfi keeps older package versions available but does not promise to; a pin that no longer resolves fails the build at `apk add`, and the fix is the current Dockerfiles. The build machine needs to reach `cgr.dev`, the Wolfi package indexes (`packages.wolfi.dev/os` and `apk.cgr.dev/chainguard`), the Python package indexes, `download.pytorch.org` for the torch wheels, and Hugging Face. vLLM images also need Docker Hub.
+A bundle builds on Chainguard's `cgr.dev/chainguard/wolfi-base`, which anyone can pull, and installs Python 3.11 from Wolfi's package repository. The base is pinned by digest in `docker/Dockerfile.cpu` and `docker/Dockerfile.gpu`, and so are the `python-3.11` package and the OpenSSL it was built against, by version. These pins match the current Dockerfiles; older published images can carry older packages until they are rebuilt. Wolfi keeps older package versions available but does not promise to; a pin that no longer resolves fails the build at `apk add`, and the fix is the current Dockerfiles. The build machine needs to reach `cgr.dev`, the Wolfi package indexes (`packages.wolfi.dev/os` and `apk.cgr.dev/chainguard`), the Python package indexes, `download.pytorch.org` for the torch wheels, and Hugging Face. vLLM images need `huggingface.co` and Docker Hub for `vllm/vllm-openai`.
 
 The prebuilt images use the same Dockerfiles on a distroless variant of the Wolfi Python base. Everything after the base is the same file, so a bundle installs the same Python packages. What differs is the operating system layer: a bundle keeps `wolfi-base`'s shell and `apk`, so an image scanner lists a few more packages in it than in a prebuilt image.
 

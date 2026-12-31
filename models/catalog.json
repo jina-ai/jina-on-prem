@@ -3,7 +3,7 @@
     {
       "id": "jina-embeddings-v5.1-omni-small",
       "hf_repo": "jinaai/jina-embeddings-v5.1-omni-small",
-      "revision": "9bc22e8cfdcbea08fdf9c58e85a39eeda44a2a78",
+      "revision": "796ee8098a390243864f080dd218fe715736c5c6",
       "type": "embedding",
       "family": "embeddings-v5",
       "runtime": "embeddings_v5_omni",
@@ -307,7 +307,7 @@
     {
       "id": "jina-embeddings-v5-omni-small",
       "hf_repo": "jinaai/jina-embeddings-v5-omni-small",
-      "revision": "05f4151c87083f204159bfa15e53fdb0320ffef1",
+      "revision": "9a5083e96379cd1feef0b99e9d91a671334030f1",
       "type": "embedding",
       "family": "embeddings-v5",
       "runtime": "embeddings_v5_omni",
@@ -383,7 +383,7 @@
     {
       "id": "jina-embeddings-v5-omni-nano",
       "hf_repo": "jinaai/jina-embeddings-v5-omni-nano",
-      "revision": "b0d2521203a610fc5967a7c2d53990bae14d9e23",
+      "revision": "4970b441ee5fffa3c3c7b94ddf4efc58e8c9d1d4",
       "type": "embedding",
       "family": "embeddings-v5",
       "runtime": "embeddings_v5_omni",

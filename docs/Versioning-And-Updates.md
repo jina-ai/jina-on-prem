@@ -18,13 +18,15 @@ old container]:::done
 
 ## What a bundle pins
 
-A jina-on-prem bundle freezes everything that influences inference output:
+A bundle fixes the build inputs that most influence inference output:
 
 - **Model weights** at the exact HF commit at bundle time
 - **Tokenizer + processor** files
 - **Python dependencies** at the versions declared in `models/catalog.json` `deps`
 - **Server code** (`server/`) at the commit you built from
 - **Base image**, Wolfi, pinned by digest in the Dockerfiles for Transformers images; the two vLLM images pin `vllm/vllm-openai` by digest (see [Bundling Guide -> Base image](Bundling-Guide#base-image))
+
+Direct Python dependencies are pinned from the catalog `deps`; transitive dependencies are resolved at build time and are not pinned, so a zero-cache rebuild can move them. Compare outputs when rebundling.
 
 This means the same bundle, dtype, hardware, request shape and batch composition give the same output. Expect tiny floating-point differences across GPU types, between `:gpu` and `:gpu-opt`, and with different batch composition.
 
@@ -69,7 +71,8 @@ until curl -sf http://localhost:8081/health; do sleep 5; done   # 503 until the 
 # Repoint upstream / load balancer to 8081 (or swap the published port via nginx)
 # Drain old:
 docker stop jina-blue
-docker rm jina-blue
+# once the green rollout is verified:
+# docker rm jina-blue
 ```
 
 For Kubernetes, use a normal `Deployment` rollout (`kubectl -n jina-on-prem set image deployment/jina-embed jina-embed=REGISTRY/MODEL:gpu-<sha>`, with the `-<sha>` tag your cluster's registry holds; where only the moving `:gpu` tag is published, pin by digest instead). Default rolling update handles this.
@@ -130,7 +133,7 @@ If a new bundle misbehaves:
 
 ```bash
 docker stop jina-green
-docker start jina-blue   # if you kept it, or:
+docker start jina-blue   # rollback to the stopped container, or:
 docker load < jina-MODEL-v1-cpu.tar.gz && docker run -d --name jina-blue -p 8080:8080 ...
 ```
 

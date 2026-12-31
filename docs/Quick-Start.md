@@ -4,7 +4,7 @@ Get your first `/v1/embeddings` response in five minutes.
 
 We'll use a **prebuilt CPU image** of `jina-embeddings-v5-text-nano`. No GPU needed, no Python, no bundle phase. Pure Docker.
 
-![quick-start](images/terminal-deploy.svg)
+![quick-start](images/terminal-deploy-v2.svg)
 
 ## The five-minute path
 
@@ -30,30 +30,24 @@ No registry account and no token. Prebuilt images live in `ghcr.io/jina-ai/jina-
 
 > **Air-gapped target host?** Run steps 1-2 on a connected machine, transfer the `.tar.gz`, resume from step 3 on the offline host.
 >
-> **Two image names.** A manual `docker pull` creates `ghcr.io/jina-ai/jina-on-prem/<model>:<runtime>`. `docker load`, `bundle`, `pull-prebuilt.sh`, Compose and Kubernetes use the local name `jina/<model>:<runtime>`. Tag a manual pull before running it:
->
-> ```bash
-> docker tag ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu \
->   jina/jina-embeddings-v5-text-nano:cpu
-> ```
+> **Two image names.** A manual `docker pull` creates `ghcr.io/jina-ai/jina-on-prem/<model>:<runtime>`. `docker load`, `bundle`, `pull-prebuilt.sh`, Compose and Kubernetes use the local name `jina/<model>:<runtime>`. Step 1 tags the pull for you.
 
 ## 1. Pull the image
 
 ```bash
 docker pull ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu
+docker tag ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu jina/jina-embeddings-v5-text-nano:cpu
 ```
 
 For the download and on-disk size of each image, see [Sizing & Hardware -> Published image sizes](Sizing-And-Hardware#published-image-sizes).
 
-> **arm64 hosts:** prebuilt images are `linux/amd64` only. On a non-GPU arm64 host use `--platform linux/amd64` on both `pull` and `run`; on an arm64 GPU host emulation cannot use the GPU, so build a native arm64 image instead. See [Troubleshooting](Troubleshooting#no-matching-manifest-on-arm64).
+> **arm64 hosts:** prebuilt images are `linux/amd64` only. On a non-GPU arm64 host use `--platform linux/amd64` on both `pull` and `run`; on an arm64 GPU host emulation cannot use the GPU, and there is no supported native arm64 GPU build path today. See [Troubleshooting](Troubleshooting#no-matching-manifest-on-arm64).
 
 ## 2. (Optional) Export for offline transport
 
-If the target host has no network, tag the pulled image with its local name first, then save it:
+If the target host has no network, save the image:
 
 ```bash
-docker tag ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5-text-nano:cpu \
-  jina/jina-embeddings-v5-text-nano:cpu
 docker save jina/jina-embeddings-v5-text-nano:cpu | gzip > jina-v5-nano.tar.gz
 # Transfer jina-v5-nano.tar.gz to the air-gapped host (SCP, USB, ...), then on the host:
 docker load < jina-v5-nano.tar.gz
@@ -76,6 +70,8 @@ docker logs -f jina-nano   # watch for "Uvicorn running on http://0.0.0.0:8080"
 For GPU: add `--gpus all` and use the `:gpu` tag. For `jina-ocr-v1` and `jina-decision-v1`, add `--shm-size=2g`; on Compose set `HEALTHCHECK_START_PERIOD=600s`, because those images can take minutes to load. On a non-GPU arm64 host add `--platform linux/amd64` to both `pull` and `run`.
 
 ## 4. Verify
+
+`/health` answers 503 until the model is loaded; wait for it to return 200 before expecting traffic.
 
 ```bash
 curl http://localhost:8080/health

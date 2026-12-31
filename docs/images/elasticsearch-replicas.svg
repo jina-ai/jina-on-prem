@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 455" role="img" aria-label="Elasticsearch registers one URL, http://jina-host:8080/v1/embeddings, pointing at nginx on port 8080. nginx is an HTTP load balancer that picks a backend per request with least_conn and forwards to two jina-on-prem replicas. Note: raise the ES endpoint rate_limit when adding replicas.">
+<title>One URL across two jina-on-prem replicas</title>
+<rect width="1600" height="455" fill="#FFFFFF"/>
+
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <!-- Elasticsearch -->
+  <rect x="40" y="130" width="580" height="180" rx="24" fill="#F5EFE2" stroke="#12233F" stroke-width="4"/>
+  <text x="72" y="180" font-size="30" font-weight="700" fill="#12233F">Elasticsearch</text>
+  <text x="72" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#12233F">http://jina-host:8080/v1/embeddings</text>
+  <text x="72" y="270" font-size="24" fill="#12233F">registers one URL</text>
+
+  <text x="40" y="352" font-size="24" fill="#12233F">raise ES endpoint rate_limit when adding replicas</text>
+
+  <!-- nginx / HTTP LB -->
+  <rect x="700" y="100" width="370" height="240" rx="24" fill="#12233F"/>
+  <text x="885" y="150" text-anchor="middle" font-size="28" font-weight="700" fill="#F5EFE2">nginx / HTTP LB</text>
+  <text x="885" y="188" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="26" fill="#F06A1F">:8080</text>
+  <text x="885" y="228" text-anchor="middle" font-size="24" fill="#F5EFE2">picks a backend</text>
+  <text x="885" y="258" text-anchor="middle" font-size="24" fill="#F5EFE2">per request</text>
+  <rect x="760" y="278" width="250" height="44" rx="12" fill="#F5EFE2"/>
+  <text x="885" y="309" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" font-weight="700" fill="#12233F">least_conn</text>
+
+  <!-- Replica 1 -->
+  <rect x="1200" y="40" width="360" height="150" rx="22" fill="#12233F"/>
+  <rect x="1228" y="89" width="52" height="52" rx="12" fill="#F06A1F"/>
+  <path d="M 1242 107 H 1266 M 1242 121 H 1258" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+  <text x="1300" y="108" font-size="28" font-weight="700" fill="#F5EFE2">jina-on-prem</text>
+  <text x="1300" y="142" font-size="24" fill="#F5EFE2">replica 1</text>
+
+  <!-- Replica 2 -->
+  <rect x="1200" y="265" width="360" height="150" rx="22" fill="#12233F"/>
+  <rect x="1228" y="314" width="52" height="52" rx="12" fill="#F06A1F"/>
+  <path d="M 1242 332 H 1266 M 1242 346 H 1258" fill="none" stroke="#12233F" stroke-width="5" stroke-linecap="round"/>
+  <text x="1300" y="333" font-size="28" font-weight="700" fill="#F5EFE2">jina-on-prem</text>
+  <text x="1300" y="367" font-size="24" fill="#F5EFE2">replica 2</text>
+
+  <!-- Arrows -->
+  <g fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Elasticsearch -> nginx -->
+    <path d="M 620 220 H 690"/>
+    <path d="M 680 210 L 696 220 L 680 230"/>
+    <!-- nginx -> replica 1 -->
+    <path d="M 1070 180 H 1135 V 115 H 1190"/>
+    <path d="M 1178 103 L 1194 115 L 1178 127"/>
+    <!-- nginx -> replica 2 -->
+    <path d="M 1070 260 H 1135 V 340 H 1190"/>
+    <path d="M 1178 328 L 1194 340 L 1178 352"/>
+  </g>
+</g>
+</svg>

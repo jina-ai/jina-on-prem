@@ -25,7 +25,7 @@ For first-time deployments, start with **[Why On-Prem](Why-On-Prem)**, then **[Q
 
 That's the whole product. The connected machine has internet to fetch model weights and dependencies. Everything is baked into a single Docker image and exported as a `.tar.gz`. The offline machine only needs Docker.
 
-![demo](images/terminal-deploy.svg)
+![demo](images/terminal-deploy-v2.svg)
 
 ## What's supported
 

@@ -60,13 +60,13 @@ Short definitions for terms used across the wiki.
 
 **Matryoshka**: embeddings designed so any prefix is also a valid embedding. Index and query at the same truncated dimension, for example `dimensions: 128` on a 1024-dim model; going below the smallest trained width degrades quality. Named after Russian nesting dolls.
 
-**Multimodal**: handles more than text. The v5.1 and v5 omni models accept text, image, audio, video and PDF; v4 accepts text and image; clip-v1/v2 accept text and image; `jina-reranker-m0` accepts text and image pairs; `jina-ocr-v1` takes a page image. Other models are text-only.
+**Multimodal**: handles more than text. The v5.1 and v5 omni models accept text, image, audio, video and PDF; v4 accepts text and image; clip-v1/v2 accept text and image; `jina-reranker-m0` is a multimodal model in the catalog but is served text-only on this server; `jina-ocr-v1` takes a page image. Other models are text-only.
 
 ## O
 
 **OCR**: optical character recognition, reading the text of a scanned or photographed page. jina-on-prem has `jina-ocr-v1`, which turns one page image into Markdown (tables as HTML, formulas as LaTeX). It is served on vLLM and is GPU only.
 
-**Omni**: Jina's prefix for multimodal v5 and v5.1 models (`v5-omni-*`, `v5.1-omni-*`). Accept any combination of text, image, audio, video.
+**Omni**: Jina's prefix for multimodal v5 and v5.1 models (`v5-omni-*`, `v5.1-omni-*`). Accept any combination of text, image, audio, video and PDF.
 
 **OpenAI-compatible**: accepts requests in OpenAI's `/v1/embeddings` shape. Drop-in for any client using `openai.OpenAI(base_url=...)`.
 

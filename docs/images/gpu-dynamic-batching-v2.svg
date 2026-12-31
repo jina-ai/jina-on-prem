@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 570" role="img" aria-label="Comparing :gpu serving one request per forward pass with queueing against :gpu-opt serving the same four requests as one length-sorted batch under one token budget in one forward pass">
+<title>GPU dynamic batching</title>
+<rect width="1600" height="570" fill="#FFFFFF"/>
+
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <!-- Left panel: :gpu -->
+  <rect x="40" y="40" width="740" height="490" rx="30" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+  <text x="80" y="98" font-size="34" font-weight="700" fill="#12233F">:gpu</text>
+  <text x="80" y="138" font-size="24" fill="#12233F">one forward pass at a time</text>
+  <text x="80" y="190" font-size="24" font-weight="600" fill="#12233F">requests in flight</text>
+
+  <!-- Left requests (numbers are token lengths) -->
+  <rect x="80" y="208" width="108" height="42" rx="12" fill="#12233F"/>
+  <text x="178" y="237" text-anchor="end" font-size="24" font-weight="700" fill="#F5EFE2">24</text>
+  <rect x="80" y="262" width="36" height="42" rx="12" fill="#F06A1F"/>
+  <text x="106" y="291" text-anchor="end" font-size="24" font-weight="700" fill="#12233F">8</text>
+  <rect x="80" y="316" width="180" height="42" rx="12" fill="#12233F"/>
+  <text x="250" y="345" text-anchor="end" font-size="24" font-weight="700" fill="#F5EFE2">40</text>
+  <rect x="80" y="370" width="54" height="42" rx="12" fill="#F5EFE2" stroke="#12233F" stroke-width="3"/>
+  <text x="124" y="399" text-anchor="end" font-size="24" font-weight="700" fill="#12233F">12</text>
+
+  <!-- Queue collection -->
+  <g fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 196 229 H 316"/><path d="M 306 221 L 320 229 L 306 237"/>
+    <path d="M 124 283 H 316"/><path d="M 306 275 L 320 283 L 306 291"/>
+    <path d="M 268 337 H 316"/><path d="M 306 329 L 320 337 L 306 345"/>
+    <path d="M 142 391 H 316"/><path d="M 306 383 L 320 391 L 306 399"/>
+    <path d="M 330 229 V 391"/>
+    <path d="M 330 229 H 424"/><path d="M 412 219 L 426 229 L 412 239"/>
+  </g>
+
+  <!-- Left GPU box: one slot active -->
+  <rect x="430" y="184" width="300" height="286" rx="24" fill="#12233F"/>
+  <rect x="458" y="206" width="244" height="46" rx="10" fill="#F5EFE2"/>
+  <circle cx="678" cy="229" r="6" fill="#F06A1F"/>
+  <rect x="458" y="270" width="244" height="46" rx="10" fill="#F5EFE2" opacity="0.22"/>
+  <rect x="458" y="334" width="244" height="46" rx="10" fill="#F5EFE2" opacity="0.22"/>
+  <rect x="458" y="398" width="244" height="46" rx="10" fill="#F5EFE2" opacity="0.22"/>
+
+  <!-- Right panel: :gpu-opt -->
+  <rect x="820" y="40" width="740" height="490" rx="30" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+  <text x="860" y="98" font-size="34" font-weight="700" fill="#12233F">:gpu-opt</text>
+  <text x="860" y="138" font-size="24" fill="#12233F">length-sorted, token-budgeted batch</text>
+  <text x="860" y="190" font-size="24" font-weight="600" fill="#12233F">requests in flight</text>
+  <text x="1190" y="190" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">one batch</text>
+  <text x="1410" y="190" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">one forward pass</text>
+
+  <!-- Right requests -->
+  <rect x="860" y="208" width="108" height="42" rx="12" fill="#12233F"/>
+  <text x="958" y="237" text-anchor="end" font-size="24" font-weight="700" fill="#F5EFE2">24</text>
+  <rect x="860" y="262" width="36" height="42" rx="12" fill="#F06A1F"/>
+  <text x="886" y="291" text-anchor="end" font-size="24" font-weight="700" fill="#12233F">8</text>
+  <rect x="860" y="316" width="180" height="42" rx="12" fill="#12233F"/>
+  <text x="1030" y="345" text-anchor="end" font-size="24" font-weight="700" fill="#F5EFE2">40</text>
+  <rect x="860" y="370" width="54" height="42" rx="12" fill="#F5EFE2" stroke="#12233F" stroke-width="3"/>
+  <text x="904" y="399" text-anchor="end" font-size="24" font-weight="700" fill="#12233F">12</text>
+
+  <!-- Coalesce into the sorted batch -->
+  <g fill="none" stroke="#12233F" stroke-width="3.5" stroke-linecap="round">
+    <path d="M 976 229 C 1030 229 1030 312 1086 312"/>
+    <path d="M 904 283 C 1000 283 1010 324 1086 324"/>
+    <path d="M 1048 337 C 1060 337 1064 338 1086 338"/>
+    <path d="M 922 391 C 1000 391 1010 350 1086 350"/>
+  </g>
+
+  <!-- One batch, sorted ascending -->
+  <rect x="1080" y="206" width="220" height="264" rx="22" fill="#F5EFE2" stroke="#12233F" stroke-width="4"/>
+  <rect x="1092" y="220" width="196" height="236" rx="12" fill="none" stroke="#12233F" stroke-width="2" stroke-dasharray="6 8" opacity="0.45"/>
+  <rect x="1102" y="232" width="36" height="40" rx="10" fill="#F06A1F"/>
+  <text x="1130" y="260" text-anchor="end" font-size="24" font-weight="700" fill="#12233F">8</text>
+  <rect x="1102" y="286" width="54" height="40" rx="10" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+  <text x="1148" y="314" text-anchor="end" font-size="24" font-weight="700" fill="#12233F">12</text>
+  <rect x="1102" y="340" width="108" height="40" rx="10" fill="#12233F"/>
+  <text x="1202" y="368" text-anchor="end" font-size="24" font-weight="700" fill="#F5EFE2">24</text>
+  <rect x="1102" y="394" width="180" height="40" rx="10" fill="#12233F"/>
+  <text x="1274" y="422" text-anchor="end" font-size="24" font-weight="700" fill="#F5EFE2">40</text>
+  <text x="1190" y="506" text-anchor="middle" font-size="24" fill="#12233F">one token budget</text>
+
+  <!-- Arrow to one forward pass -->
+  <g fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 1300 338 H 1334"/>
+    <path d="M 1322 328 L 1338 338 L 1322 348"/>
+  </g>
+
+  <!-- Right GPU box: one wide batch in one active slot -->
+  <rect x="1340" y="206" width="160" height="264" rx="20" fill="#12233F"/>
+  <rect x="1364" y="230" width="112" height="44" rx="8" fill="#F5EFE2" opacity="0.22"/>
+  <rect x="1364" y="316" width="112" height="44" rx="8" fill="#F06A1F"/>
+  <rect x="1364" y="402" width="112" height="44" rx="8" fill="#F5EFE2" opacity="0.22"/>
+</g>
+</svg>

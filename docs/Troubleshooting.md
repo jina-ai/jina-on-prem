@@ -83,7 +83,7 @@ docker pull --platform linux/amd64 ghcr.io/jina-ai/jina-on-prem/jina-embeddings-
 docker run --platform linux/amd64 -p 8080:8080 jina/jina-embeddings-v5-text-nano:cpu
 ```
 
-The flag is needed on both commands. [`scripts/pull-prebuilt.sh`](https://github.com/jina-ai/jina-on-prem/blob/main/scripts/pull-prebuilt.sh) falls back to `linux/amd64` automatically. Emulated CPU throughput is a fraction of native, so use it for API trials, not capacity planning. On an ARM64 GPU host, build a native arm64 image with a CUDA and PyTorch stack validated for that card.
+The flag is needed on both commands. [`scripts/pull-prebuilt.sh`](https://github.com/jina-ai/jina-on-prem/blob/main/scripts/pull-prebuilt.sh) falls back to `linux/amd64` automatically. Emulated CPU throughput is a fraction of native, so use it for API trials, not capacity planning. On an ARM64 GPU host, prebuilt GPU images cannot run, and there is no supported native arm64 GPU build path today.
 
 ## Pull access denied for `jina/...`
 
@@ -114,7 +114,7 @@ docker inspect --format '{{ index .Config.Labels "ai.jina.cuda.version" }}' jina
 nvidia-smi   # the CUDA Version line is the newest CUDA this driver supports
 ```
 
-If it is lower than the image's label, either update the driver or use the CPU image (`:cpu` tag), which has no CUDA dependency.
+If it is lower than the image's label, update the driver or use the CPU image (`:cpu` tag), which has no CUDA dependency (vLLM models have no CPU image). For the four v5 embedding models (`jina-embeddings-v5-text-small`, `jina-embeddings-v5-text-nano`, `jina-embeddings-v5-omni-small`, `jina-embeddings-v5-omni-nano`), a `:gpu-cu118` tag carries CUDA 11.8 (`ai.jina.cuda.version` label 11.8) and runs on drivers that support 11.8 but not 12.6.
 
 `jina-ocr-v1` and `jina-decision-v1` are the exceptions: they are built on vLLM's image, whose CUDA is newer (read it from the same label), and they have no `:cpu` image to fall back to, so on an older driver, update the driver.
 
@@ -133,6 +133,8 @@ If it is lower than the image's label, either update the driver or use the CPU i
 **Not ready for minutes after start.** Expected: `jina-ocr-v1` compiles and captures CUDA graphs, and `jina-decision-v1` loads a 17.5 GB checkpoint and runs eager, before `/health` reports ready. The image's healthcheck allows for it; give Kubernetes probes or another orchestrator the same start period, or they kill the container before it is ready.
 
 **Out of GPU memory at start-up next to another container.** vLLM pre-allocates a fixed share of the card at startup, whether or not traffic needs it. Start it first, or set `JINA_GPU_MEMORY_FRACTION` (for example `0.5`) so it leaves room for the other model.
+
+**Worker exits or fails at startup with a shared memory error.** The vLLM engine runs in a child process that talks over `/dev/shm`, and Docker's default 64 MB is too small. Run with `--shm-size=2g` (Compose: `shm_size: 2g`; Kubernetes: an `emptyDir` with `medium: Memory` at 2Gi mounted at `/dev/shm`).
 
 ## Transformers version pins
 
@@ -178,10 +180,12 @@ Outside Docker, keep `jina-reranker-v3.5` on its catalog pin, `==4.57.1`: on tra
 
 ```bash
 docker run --rm -d --name airgap-check --network none jina/MODEL:cpu
-docker exec airgap-check python -c \
-  "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/health').read())"
+until docker exec airgap-check python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)" >/dev/null 2>&1; do sleep 5; done
+docker exec airgap-check python -c "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8080/health').read())"
 docker stop airgap-check
 ```
+
+For GPU images pass `--gpus all` (and use `GPU=1 ./verify-offline.sh jina/MODEL:gpu`), and for `jina-ocr-v1` and `jina-decision-v1` add `--shm-size=2g`.
 
 This is how [`verify-offline.sh`](https://github.com/jina-ai/jina-on-prem/blob/main/verify-offline.sh) verifies an image, and it is the stronger test: `--network none` makes egress impossible at the kernel level, where `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` only stop the code paths that honour them. The same script then proves the container cannot reach out, by checking that a socket to huggingface.co, to api.jina.ai and to a raw IP all fail from inside.
 

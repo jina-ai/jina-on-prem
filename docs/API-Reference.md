@@ -1,6 +1,6 @@
 A deployed jina-on-prem server exposes five provider API schemas on the same port, plus the Jina decision contract. Pick whichever your client already speaks - they all hit the same model.
 
-![Multi-schema API](images/multi-schema-api-v2.svg)
+![Multi-schema API](images/multi-schema-api-v3.svg)
 
 | Schema | Endpoint | Drop-in for |
 |---|---|---|
@@ -30,7 +30,7 @@ curl http://localhost:8080/v1/chat/completions -H 'Content-Type: application/jso
 }'
 ```
 
-This model is served on vLLM, and its chat route is vLLM's own OpenAI-compatible handler, so the request fields, `stream: true`, `finish_reason` and error bodies are vLLM's. Two images in one request, or a `max_tokens` above what the model generates, are refused with a 400 that names the problem. A PDF is not read directly: render each page to an image first. Deployment notes (GPU only, `--shm-size`, cold start): [README, Models served on vLLM](https://github.com/jina-ai/jina-on-prem#models-served-on-vllm).
+This model is served on vLLM, and its chat route is vLLM's own OpenAI-compatible handler, so the request fields, `stream: true`, `finish_reason` and error bodies are vLLM's. Two images in one request are refused with a 400 that names the problem. A `max_tokens` or `max_completion_tokens` above 8192, the most this model generates, is refused with HTTP 400 naming the field; omit the field to accept the model's own limit. A PDF is not read directly: render each page to an image first. Deployment notes (GPU only, `--shm-size`, cold start): [README, Models served on vLLM](https://github.com/jina-ai/jina-on-prem#models-served-on-vllm).
 
 ### Decision model (`jina-decision-v1`)
 
@@ -82,12 +82,16 @@ Question fields:
 
 ## Health
 
+While the model is still loading, `/health` returns HTTP 503 with `"status": "unavailable"` and `"ready": false`. It returns HTTP 200 with `"ready": true` when the model is ready:
+
 ```bash
 curl http://localhost:8080/health
 ```
 ```json
 {"status":"ok","model":"jina-embeddings-v5-text-nano","category":"text","device":"cpu","ready":true,"multimodal":false,"endpoint":"/v1/embeddings","schemas":["jina","openai","voyage","gemini","cohere"],"license":{"mode":"warn","valid":false,"reason":"no_license","fail_open":true}}
 ```
+
+Probes and orchestrators should wait for HTTP 200 before sending traffic.
 
 ## OpenAI / Voyage
 
@@ -214,7 +218,7 @@ Timing is reported in the `X-Jina-Elapsed-Ms` and `X-Jina-Tok-Per-S` response he
 
 ## Multimodal inputs
 
-The v5.1 and v5 omni models accept text, image, audio, video and PDF. `jina-clip-v1` and `jina-clip-v2` accept text and image; `jina-embeddings-v4` accepts text and image; `jina-reranker-m0` accepts text and image query/document pairs. Media can be sent as inline base64, as a `data:` URL, or as an `http(s)` URL that the server fetches under a size cap, a timeout and a redirect limit, the constants at the top of `server/media.py`. In an air-gapped network a URL fetch fails, so send media inline there. 10 MB per input by default; a model whose catalog entry sets `max_media_bytes` allows that much instead.
+The v5.1 and v5 omni models accept text, image, audio, video and PDF. A video input embeds its frames; its audio track is not extracted automatically. Send the audio as a separate part in the same `content` block to embed both. `jina-clip-v1` and `jina-clip-v2` accept text and image; `jina-embeddings-v4` accepts text and image; `jina-reranker-m0` is a multimodal model in the catalog, but this server scores text query and document pairs only; image queries and image documents are not accepted. Media can be sent as inline base64, as a `data:` URL, or as an `http(s)` URL that the server fetches under a size cap, a timeout and a redirect limit, the constants at the top of `server/media.py`. In an air-gapped network a URL fetch fails, so send media inline there. 10 MB per input by default; a model whose catalog entry sets `max_media_bytes` allows that much instead.
 
 Each input is keyed by its modality, as on api.jina.ai: `{"image": ...}`, `{"audio": ...}`, `{"video": ...}` or `{"pdf": ...}`, with a URL, a `data:` URL or bare base64 as the value. The typed parts other schemas use are accepted too.
 

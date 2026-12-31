@@ -10,7 +10,7 @@ What the container does and does not do on a network, and what you have to add a
 | Authenticates requests | **No**, see [Authentication](#authentication) |
 | Encrypts in transit | **No**; terminate TLS in front of it, see [TLS](#tls) |
 | Calls out on its own initiative | **No**: no license server, no telemetry, no update check, no model download |
-| Calls out when a request asks it to | Only for an `http(s)` media URL the request itself contains, on any model; see [The one outbound path](#the-one-outbound-path) |
+| Calls out when a request asks it to | Only for an `http(s)` media URL the request itself contains, on a multimodal model; see [The one outbound path](#the-one-outbound-path) |
 | Runs as | uid 65532, not root, see [Run it as a non-root user](#run-it-as-a-non-root-user) |
 | Writes outside the container | Nothing. No volume is required; the model lives in the image |
 
@@ -45,7 +45,7 @@ There is no configuration to make the container itself serve HTTPS, and adding o
 
 ## The one outbound path
 
-A **multimodal** model accepts an image, audio or video input, and that input may be given as an `http(s)` URL. When a request contains one, the server reads it. That is the only code path in the container that opens an outbound connection, and a request has to ask for it.
+A **multimodal** model accepts an image, audio, video or PDF input, and that input may be given as an `http(s)` URL. When a request contains one, the server reads it. That is the only code path in the container that opens an outbound connection, and a request has to ask for it.
 
 What constrains it:
 
@@ -62,11 +62,11 @@ Jina's models ship their own modeling code alongside the weights, which `transfo
 
 The container does not execute whatever a model repository serves it, because the same offline guarantee applies:
 
-- **The code is baked in at bundle time**, from the model revision pinned in `models/catalog.json`, on the connected machine that built the image. It is a normal part of the image layers.
+- **The code is baked in at bundle time** on the connected machine that built the image, from the model revision pinned in `models/catalog.json` for that build. It is a normal part of the image layers.
 - **At runtime the container cannot fetch code.** `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` are set, so there is no path by which a new or changed module could arrive. The prompt that `trust_remote_code` normally guards has nothing left to guard.
 - **The bundle deletes each model repository's own `requirements.txt`** after download, because some `trust_remote_code` paths will otherwise `pip install` from it at load time. Nothing installs at runtime.
 
-So the audit question is not "will it run remote code" but "what code is in this image", and that is answerable: the module files are in the image, and the revision they came from is in the catalog. Pin the image by digest if you need the answer to stay fixed.
+So the audit question is not "will it run remote code" but "what code is in this image", and that is answerable: the module files are in the image, and the catalog records the revision a build from this tree pins, while the image digest pins the exact bytes you run.
 
 ## Run it as a non-root user
 
@@ -88,7 +88,7 @@ GPU deployments need the NVIDIA runtime's device access, which is granted by `--
 
 ## Image security and CVEs
 
-Images use current Wolfi and distroless bases, with the vLLM release image as the documented exception. Base-image and dependency security fixes are rebuilt through Elastic's scanning process; no image promises zero CVEs. A dependency or torch update can change numerics, so rebuilt images are checked against reference outputs before release. Pin production images by digest and report a finding through [Support](Support).
+Images use Wolfi and distroless bases, rebuilt periodically for base and dependency fixes, with the vLLM release image as the documented exception. Base-image and dependency security fixes go through Elastic's scanning process; no image promises zero CVEs. A dependency or torch update can change numerics, so rebuilt images are checked against reference outputs before release. Pin production images by digest and report a finding through [Support](Support).
 
 ## A hardening checklist
 

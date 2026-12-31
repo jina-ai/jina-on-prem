@@ -72,7 +72,7 @@ Critical detail: **the model's own `requirements.txt`** (shipped in some HF repo
 
 ## The multi-schema server
 
-![Multi-schema API](images/multi-schema-api-v2.svg)
+![Multi-schema API](images/multi-schema-api-v3.svg)
 
 One container, five protocols. Every schema's router is mounted in every container; which endpoints return a result depends on the model it loaded. The shape adapter is the only schema-aware code; the encode call is shared.
 

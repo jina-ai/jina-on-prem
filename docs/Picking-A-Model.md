@@ -63,7 +63,7 @@ flowchart TD
 
 **License model.** All catalog models are CC-BY-NC-4.0 except `jina-embeddings-v4` under the Qwen Research License and the Apache-2.0 models: the v2 text embeddings (`jina-embeddings-v2-base-*`), `jina-embedding-b-en-v1`, `jina-clip-v1`, `jina-colbert-v1-en` and the v1 rerankers. Commercial production use of the non-Apache models needs a license from Elastic. Any catalog model may be evaluated for non-commercial testing; for a deployment that must be Apache-2.0, use `jina-embeddings-v2-base-en` (or `-zh`, `-de`, `-es`). The License column of the [Model Catalog](Model-Catalog) is authoritative.
 
-**Multimodal models cost more memory.** A v5.1-omni-small needs ~8GB VRAM. A v5-text-nano needs 2GB. If you are not indexing image, audio or video, do not pay for the capability.
+**Multimodal models cost more memory.** A v5.1-omni-small needs ~8GB VRAM. A v5-text-nano needs 2GB. If you are not indexing image, audio, video or PDF, do not pay for the capability.
 
 **Matryoshka truncation lets you downsize an index.** The server accepts any `dimensions` value up to the model's full output and truncates to it; the Output column of the [Model Catalog](Model-Catalog) gives the smallest width each model was trained for. Index and query at the same truncated dimension, for example 128, to reduce storage and compute. Going below the smallest trained width is accepted but degrades quality.
 

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" role="img" aria-label="Two paths between Elasticsearch and jina-on-prem. Indexing: Documents to Elasticsearch semantic_text index to jina-embed POST /v1/embeddings service openai to vectors. Search: Query to Elasticsearch to jina-embed POST /v1/embeddings to candidate top-K, optional rerank drawn dashed, to jina-rerank POST /v1/rerank or POST /v2/rerank service cohere, with the note that Elasticsearch 9.5.3 always calls /v2/rerank, then scores back to Elasticsearch and to the app.">
+<title>Elasticsearch indexing and search through jina-embed and jina-rerank</title>
+<rect width="1600" height="720" fill="#FFFFFF"/>
+
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <!-- Documents -->
+  <rect x="40" y="105" width="200" height="120" rx="20" fill="#12233F"/>
+  <rect x="124" y="119" width="32" height="42" rx="6" fill="#F5EFE2"/>
+  <path d="M 132 131 H 148 M 132 140 H 148 M 132 149 H 142" fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round"/>
+  <text x="140" y="198" text-anchor="middle" font-size="26" font-weight="700" fill="#F5EFE2">Documents</text>
+
+  <!-- Query -->
+  <rect x="40" y="295" width="200" height="120" rx="20" fill="#12233F"/>
+  <circle cx="131" cy="330" r="15" fill="none" stroke="#F5EFE2" stroke-width="5"/>
+  <path d="M 142 341 L 154 353" fill="none" stroke="#F5EFE2" stroke-width="5" stroke-linecap="round"/>
+  <text x="140" y="388" text-anchor="middle" font-size="26" font-weight="700" fill="#F5EFE2">Query</text>
+
+  <!-- App -->
+  <rect x="40" y="530" width="200" height="120" rx="20" fill="#12233F"/>
+  <rect x="120" y="544" width="40" height="34" rx="6" fill="none" stroke="#F5EFE2" stroke-width="4"/>
+  <path d="M 120 557 H 160" fill="none" stroke="#F5EFE2" stroke-width="4"/>
+  <text x="140" y="623" text-anchor="middle" font-size="26" font-weight="700" fill="#F5EFE2">app</text>
+
+  <!-- Elasticsearch -->
+  <rect x="300" y="50" width="300" height="620" rx="28" fill="#F5EFE2" stroke="#12233F" stroke-width="4"/>
+  <text x="450" y="106" text-anchor="middle" font-size="30" font-weight="700" fill="#12233F">Elasticsearch</text>
+
+  <rect x="325" y="127" width="250" height="76" rx="14" fill="#FFFFFF" stroke="#12233F" stroke-width="3"/>
+  <text x="450" y="157" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#12233F">semantic_text</text>
+  <text x="450" y="187" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">index</text>
+
+  <rect x="325" y="317" width="250" height="76" rx="14" fill="#FFFFFF" stroke="#12233F" stroke-width="3"/>
+  <text x="450" y="363" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">retrieve</text>
+
+  <rect x="325" y="552" width="250" height="76" rx="14" fill="#FFFFFF" stroke="#12233F" stroke-width="3"/>
+  <text x="450" y="598" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">reranked hits</text>
+
+  <!-- jina-embed -->
+  <rect x="650" y="120" width="340" height="280" rx="24" fill="#12233F"/>
+  <text x="820" y="229" text-anchor="middle" font-size="30" font-weight="700" fill="#F5EFE2">jina-embed</text>
+  <text x="820" y="271" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#F5EFE2">POST /v1/embeddings</text>
+  <text x="820" y="313" text-anchor="middle" font-size="24" fill="#F5EFE2">service openai</text>
+
+  <!-- vectors -->
+  <rect x="1240" y="105" width="330" height="120" rx="20" fill="#FAF7F0" stroke="#12233F" stroke-width="3"/>
+  <rect x="1294" y="158" width="16" height="30" rx="4" fill="#12233F"/>
+  <rect x="1316" y="140" width="16" height="48" rx="4" fill="#F06A1F"/>
+  <rect x="1338" y="150" width="16" height="38" rx="4" fill="#12233F"/>
+  <rect x="1360" y="132" width="16" height="56" rx="4" fill="#F06A1F"/>
+  <text x="1394" y="177" font-size="28" font-weight="700" fill="#12233F">vectors</text>
+
+  <!-- candidate top-K -->
+  <rect x="1045" y="290" width="140" height="130" rx="18" fill="#F5EFE2" stroke="#12233F" stroke-width="3"/>
+  <text x="1115" y="342" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">candidate</text>
+  <text x="1115" y="376" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">top-K</text>
+
+  <!-- jina-rerank -->
+  <rect x="1240" y="285" width="330" height="245" rx="24" fill="#12233F"/>
+  <text x="1405" y="325" text-anchor="middle" font-size="28" font-weight="700" fill="#F5EFE2">jina-rerank</text>
+  <text x="1405" y="361" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#F5EFE2">POST /v1/rerank</text>
+  <text x="1405" y="391" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#F5EFE2">POST /v2/rerank</text>
+  <text x="1405" y="425" text-anchor="middle" font-size="24" fill="#F5EFE2">service cohere</text>
+  <path d="M 1276 441 H 1534" stroke="#F5EFE2" stroke-width="1.5" opacity="0.28"/>
+  <text x="1405" y="471" text-anchor="middle" font-size="24" fill="#F5EFE2">Elasticsearch 9.5.3</text>
+  <text x="1405" y="501" text-anchor="middle" font-size="24" fill="#F5EFE2">always calls /v2/rerank</text>
+
+  <!-- Arrows -->
+  <g fill="none" stroke="#12233F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Documents -> Elasticsearch -->
+    <path d="M 240 165 H 294"/>
+    <path d="M 282 155 L 298 165 L 282 175"/>
+    <!-- Query -> Elasticsearch -->
+    <path d="M 240 355 H 294"/>
+    <path d="M 282 345 L 298 355 L 282 365"/>
+    <!-- Elasticsearch -> jina-embed (indexing) -->
+    <path d="M 600 165 H 644"/>
+    <path d="M 632 155 L 648 165 L 632 175"/>
+    <!-- Elasticsearch -> jina-embed (search) -->
+    <path d="M 600 355 H 644"/>
+    <path d="M 632 345 L 648 355 L 632 365"/>
+    <!-- jina-embed -> vectors -->
+    <path d="M 990 165 H 1234"/>
+    <path d="M 1222 155 L 1238 165 L 1222 175"/>
+    <!-- jina-embed -> candidate top-K -->
+    <path d="M 990 355 H 1039"/>
+    <path d="M 1027 345 L 1043 355 L 1027 365"/>
+    <!-- candidate top-K -> jina-rerank (optional, dashed) -->
+    <path d="M 1185 355 H 1234" stroke-dasharray="9 10"/>
+    <path d="M 1222 345 L 1238 355 L 1222 365"/>
+    <!-- jina-rerank -> Elasticsearch (scores) -->
+    <path d="M 1405 530 V 590 H 616"/>
+    <path d="M 620 576 L 604 590 L 620 604"/>
+    <!-- Elasticsearch -> app -->
+    <path d="M 300 590 H 254"/>
+    <path d="M 260 580 L 244 590 L 260 600"/>
+  </g>
+
+  <!-- Arrow labels -->
+  <text x="1212" y="268" text-anchor="middle" font-size="24" font-weight="600" fill="#12233F">optional rerank</text>
+  <text x="1000" y="572" text-anchor="middle" font-size="26" font-weight="600" fill="#12233F">scores</text>
+</g>
+</svg>

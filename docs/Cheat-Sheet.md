@@ -29,6 +29,8 @@ docker run -d -p 8080:8080 jina/MODEL:cpu
 curl http://localhost:8080/health
 ```
 
+`/health` answers 503 with `ready: false` while the model loads; wait for 200 before sending traffic.
+
 ## Headline models
 
 | Model | Use case | Params | VRAM | Prebuilt |
@@ -81,14 +83,16 @@ Full table: [Model Catalog](Model-Catalog).
 | `JINA_LICENSE_GRACE_DAYS` | `14` | Grace days after expiry in `enforce` mode |
 | `JINA_LICENSE_SECRET` | public constant | HMAC secret, matching `keygen --secret` |
 | `JINA_GPU_MEMORY_FRACTION` | catalog value | vLLM GPU pre-allocation share |
-| `JINA_BATCH` | `0` | Server-side dynamic batcher (`:gpu-opt` images set this on) |
+| `JINA_BATCH` | `0` | Server-side dynamic batcher (`:gpu-opt` images set this on); `-e JINA_BATCH=1` enables it on any embedding `:gpu` image |
 | `JINA_BATCH_TOKENS` | measured | Token budget per batch |
 | `JINA_BATCH_WAIT_MS` | `5` | Queue wait before a batch runs |
-| `JINA_DTYPE` | `float16` | GPU dtype override; catalog `gpu_dtype` takes precedence when built in |
-| `JINA_CPU_AUTOCAST` | `auto` | CPU autocast mode; `off` or `float32` for fp32 on ARM64 development hosts |
+| `JINA_DTYPE` | `float16` | GPU dtype override (CUDA/vLLM model paths only); catalog `gpu_dtype` takes precedence when built in |
+| `JINA_CPU_AUTOCAST` | `auto` | CPU autocast: auto, bf16 or off; off forces fp32 (no effect on GPU or MPS) |
+| `JINA_OFFLINE` | `0` | Set `1` to set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`; the images bake `1` |
 | `HEALTHCHECK_START_PERIOD` | `120s` | Compose healthcheck start period; set `600s` for vLLM images |
 | `JINA_MODEL_DIR` | `/model_cache` | Directory the weights are read from; mount a shared volume here to reuse weights across images |
 | `JINA_MODEL_ID` | unset | Model id; when unset the server reads the one the bundle wrote beside the weights |
+| `JINA_MODEL_PATH` | unset | Serve weights from this directory instead of the HF cache, same as `serve --local-path` |
 | `PORT` | `8080` | Server port; the image healthcheck and the shipped compose files assume 8080 |
 | `OMP_NUM_THREADS` | auto | CPU thread count for CPU images |
 

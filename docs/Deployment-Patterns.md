@@ -163,7 +163,7 @@ The 128K context is shared by the whole request, the query plus every document, 
 
 **Security properties for compliance review**:
 - Model weights and dependencies run on the deployment host. No data or queries leave the environment.
-- The container has `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` baked in, so the model fetches nothing at runtime. The one outbound code path is the media URL fetch, reachable only by a request that carries an `http(s)` media URL.
+- The container has `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` baked in, so the model fetches nothing at runtime. The one outbound code path is the media URL fetch, reachable only by a request to a multimodal model that carries an `http(s)` image, audio, video or PDF URL.
 - The image is built once on a connected machine, transferred via the organisation's change-control process, and run on offline machines indefinitely.
 - No license server, no phone-home, no telemetry.
 - Source code is public on GitHub and is auditable.
@@ -207,7 +207,8 @@ skopeo copy --override-os linux --override-arch amd64 \
   docker://registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu
 
 # No network path between the two sides: one archive crosses the gap, then push
-skopeo copy docker://ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5.1-omni-small:gpu \
+skopeo copy --override-os linux --override-arch amd64 \
+  docker://ghcr.io/jina-ai/jina-on-prem/jina-embeddings-v5.1-omni-small:gpu \
   docker-archive:jina-omni-small-gpu.tar
 # on the other side, after carrying the archive:
 skopeo copy docker-archive:jina-omni-small-gpu.tar \
@@ -218,7 +219,7 @@ docker pull registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu
 docker tag registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu jina/jina-embeddings-v5.1-omni-small:gpu
 ```
 
-Add `--dest-tls-verify=false` or `--dest-creds user:pass` (or `docker login`) only when your registry needs them. A containerd node without Docker imports the archive with `sudo ctr -n k8s.io images import jina-omni-small-gpu.tar`. For Kubernetes, set `image:` in [`k8s/jina-on-prem.yaml`](https://github.com/jina-ai/jina-on-prem/blob/main/k8s/jina-on-prem.yaml) to the registry path; if the registry is private, create a pull secret and attach it to the pod's service account:
+Add `--dest-tls-verify=false` or `--dest-creds user:pass` (or `docker login`) only when your registry needs them. A containerd node without Docker imports the archive with `sudo ctr -n k8s.io images import jina-omni-small-gpu.tar`. For Kubernetes, set `image:` in [`k8s/jina-on-prem.yaml`](https://github.com/jina-ai/jina-on-prem/blob/main/k8s/jina-on-prem.yaml) to the registry path. The manifest sets `imagePullPolicy: IfNotPresent`, so a moving tag can reuse a cached image; use an immutable `-<sha>` tag where published or a digest. For a private registry, create a pull secret and attach it to the pod's service account:
 
 ```bash
 kubectl -n jina-on-prem create secret docker-registry regcred \
@@ -226,7 +227,7 @@ kubectl -n jina-on-prem create secret docker-registry regcred \
 kubectl -n jina-on-prem patch serviceaccount default \
   -p '{"imagePullSecrets":[{"name":"regcred"}]}'
 kubectl -n jina-on-prem set image deployment/jina-embed \
-  jina-embed=registry.internal.example/jina/jina-embeddings-v5.1-omni-small:gpu
+  jina-embed=registry.internal.example/jina/jina-embeddings-v5.1-omni-small@sha256:<digest>
 ```
 
 ### Podman
@@ -235,16 +236,21 @@ Podman loads and saves the same archives (`podman load -i MODEL.tar.gz`, `podman
 
 ```bash
 sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
-podman run -d --name jina-nano -p 8080:8080 jina/jina-embeddings-v5-text-nano:cpu
-podman run -d --name jina-omni --device nvidia.com/gpu=all --shm-size=2g \
+podman run -d --restart=unless-stopped --name jina-nano -p 8080:8080 jina/jina-embeddings-v5-text-nano:cpu
+podman run -d --restart=unless-stopped --name jina-omni --device nvidia.com/gpu=all --shm-size=2g \
   -p 8080:8080 jina/jina-embeddings-v5.1-omni-small:gpu
 ```
 
-Rootless Podman uses the same `--device nvidia.com/gpu=all` once the CDI spec is installed. Add `--security-opt label=disable` only if an SELinux policy blocks the bind mount or device.
+For restart on boot, enable `podman-restart.service` alongside `--restart=unless-stopped`, or run `podman run` from a systemd unit (adapt the unit below) or a Quadlet unit. Rootless Podman uses the same `--device nvidia.com/gpu=all` once the CDI spec is installed. Add `--security-opt label=disable` only if an SELinux policy blocks the bind mount or device.
 
 ### OpenShift
 
-Apply the shipped manifest with `oc apply -f k8s/jina-on-prem.yaml` after changing the image reference. The image already runs as UID 65532, and the manifest supplies writable `/tmp` and `/dev/shm` emptyDir volumes. The default `restricted-v2` SCC admits a fixed non-root UID; if your cluster enforces its own UID range, use an SCC that permits UID 65532 and `emptyDir` (for example `oc adm policy add-scc-to-user nonroot-v2 -z default`), and confirm the policy with your cluster administrator.
+1. Create or use the namespace: `oc new-project jina-on-prem` (or `oc project jina-on-prem`).
+2. Set the image in `k8s/jina-on-prem.yaml` by digest, or by an immutable tag where published.
+3. Edit the manifest's `nodeSelector` (`nvidia.com/gpu.product: NVIDIA-L4` is a GKE label) and GPU tolerations to match your cluster's GPU nodes, and install the NVIDIA GPU operator or device plugin if needed.
+4. Grant the SCC: `oc adm policy add-scc-to-user nonroot-v2 -z default -n jina-on-prem` (the SCC name varies by OpenShift version; use one that permits UID 65532 and `emptyDir`).
+5. Remove the nginx `Ingress` block or replace it with an OpenShift `Route`.
+6. Apply: `oc apply -f k8s/jina-on-prem.yaml`.
 
 ### systemd host
 

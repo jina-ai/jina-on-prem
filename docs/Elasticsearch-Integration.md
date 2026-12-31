@@ -1,6 +1,6 @@
 Elasticsearch calls jina-on-prem through its [inference API](https://www.elastic.co/docs/api/doc/elasticsearch/group/endpoint-inference). You register the container once as an inference endpoint, and from then on Elasticsearch sends it text at index time and at query time. Your application only talks to Elasticsearch.
 
-![Elasticsearch request flow](images/elasticsearch-flow-v2.svg)
+![Elasticsearch request flow](images/elasticsearch-flow-v3.svg)
 
 jina-on-prem speaks the protocols of two services Elasticsearch already has built in:
 
@@ -13,7 +13,7 @@ Every request on this page was run end to end against Elasticsearch 9.5.3 and 9.
 
 ## Limits in Elasticsearch
 
-- **Text embeddings and rerankers only.** Elasticsearch's local `openai` inference service for `text_embedding` accepts text. Multimodal inputs such as images, audio and PDF cannot be sent through that service today; [elastic/elasticsearch#147906](https://github.com/elastic/elasticsearch/issues/147906) was closed as not planned. The `jinaai` inference service is hosted-cloud only. Calling a multimodal container directly from your application works, but wiring it into `semantic_text` needs a proxy you maintain.
+- **Text embeddings and rerankers only.** Elasticsearch's local `openai` inference service for `text_embedding` accepts text. Multimodal inputs such as images, audio, video and PDF cannot be sent through that service today; [elastic/elasticsearch#147906](https://github.com/elastic/elasticsearch/issues/147906) was closed as not planned. The `jinaai` inference service is hosted-cloud only. Calling a multimodal container directly from your application works, but wiring it into `semantic_text` needs a proxy you maintain.
 - **No `document_extraction` on an air-gapped cluster.** That task type calls Jina Reader through EIS. A self-hosted cluster with network access can reach it through Cloud Connect, but an air-gapped cluster cannot, and Elasticsearch does not accept a custom endpoint for an open-source Reader. `jina-ocr-v1` can be called directly from an application to turn page images into Markdown and then indexed with the embedding endpoint, but it is not the `document_extraction` task.
 - **ReaderLM is not Jina Reader.** `ReaderLM-v2` and `reader-lm-*` are HTML-to-Markdown generation models served at `/v1/chat/completions`. They are not the Reader product and are not called by `document_extraction`.
 
@@ -150,6 +150,8 @@ On 9.5.3 you can also change it later with `PUT _inference/text_embedding/jina-e
 
 An inference endpoint stores exactly one URL, and Elasticsearch does no client-side load balancing: retries go back to the same URL. To spread load over several containers, put a load balancer in front and register its address.
 
+![Elasticsearch through a load balancer to replicas](images/elasticsearch-replicas.svg)
+
 Use a proxy that picks a backend for each request, such as nginx, Envoy or HAProxy in HTTP mode. Elasticsearch keeps HTTP connections open and reuses them, so a balancer that picks a backend once per TCP connection may keep sending most of the traffic to the same replica.
 
 ### Docker Compose
@@ -193,6 +195,6 @@ A plain Service is balanced by kube-proxy, which picks a pod when a connection o
 - **Registration fails with `... status code for request from inference entity id [...] status [400]`**: `model_id` does not match the model the container serves. Each image serves one model; copy the name from `GET /health` on the container.
 - **Registration fails with a connection error**: the URL is resolved from the Elasticsearch nodes. Test it from there, for example `curl http://jina-host:8080/health` on an Elasticsearch node.
 - **Throughput stops rising when you add replicas**: check the endpoint's `rate_limit` (see [above](#rate-limit-on-the-elasticsearch-side)), then check that requests reach every replica (`docker logs` on each).
-- **`413` through nginx**: the request body is over the proxy's limit. `nginx-replicas.conf` sets `client_max_body_size 32m`; raise it if you send larger multimodal batches.
+- **`413` through nginx**: the request body is over the proxy's limit. `nginx-replicas.conf` sets `client_max_body_size 48m`; raise it if you send larger multimodal batches.
 
 More in [Troubleshooting](Troubleshooting).

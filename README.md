@@ -6,7 +6,7 @@ On-prem deployment toolkit for Jina AI models. Bundle embedding, reranker, reade
 
 ![bundle flow](docs/images/bundle-flow.svg)
 
-![demo](docs/images/terminal-deploy.svg)
+![demo](docs/images/terminal-deploy-v2.svg)
 
 ```mermaid
 flowchart TB
@@ -39,7 +39,7 @@ docker load < jina-embeddings-v5-text-nano-cpu.tar.gz
 docker run -p 8080:8080 jina/jina-embeddings-v5-text-nano:cpu
 ```
 
-> **Non-x86 hosts?** Prebuilt images are `linux/amd64` only, so `docker pull` fails on arm64 (Apple Silicon, Grace/GB10, arm servers) unless you pass `--platform linux/amd64`. `pull-prebuilt.sh` falls back to `--platform linux/amd64` automatically when no manifest matches the host; on an arm64 host a GPU image pulled that way is an amd64 image for transfer to an amd64 GPU host, not runnable here. QEMU emulation cannot use an NVIDIA GPU, so an arm64 GPU host needs an arm64 build; see [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#supported-platforms).
+> **Non-x86 hosts?** Prebuilt images are `linux/amd64` only, so `docker pull` fails on arm64 (Apple Silicon, Grace/GB10, arm servers) unless you pass `--platform linux/amd64`. `pull-prebuilt.sh` falls back to `--platform linux/amd64` automatically when no manifest matches the host; on an arm64 host a GPU image pulled that way is an amd64 image for transfer to an amd64 GPU host, not runnable here. QEMU emulation cannot use an NVIDIA GPU, and there is no supported native arm64 GPU build path today; see [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#supported-platforms).
 
 ### Bundle from scratch
 
@@ -60,7 +60,9 @@ docker run --restart unless-stopped --gpus all --shm-size=2g -p 8080:8080 jina/M
 curl http://localhost:8080/health
 ```
 
-`jina-ocr-v1` and `jina-decision-v1` are GPU only and need `--shm-size=2g`; the flag is a harmless cap on every other model.
+`/health` answers 503 until the model has finished loading; wait for it to return 200 before sending traffic.
+
+`jina-ocr-v1` and `jina-decision-v1` are GPU only and need `--shm-size=2g`; the flag is a harmless cap on every other model. For hosts whose driver supports CUDA 11.8 but not 12.6, `:gpu-cu118` tags are published for the four v5 embedding models (`jina-embeddings-v5-text-small`, `jina-embeddings-v5-text-nano`, `jina-embeddings-v5-omni-small`, `jina-embeddings-v5-omni-nano`), with the version in the image's `ai.jina.cuda.version` label (11.8).
 
 Or via docker compose:
 
@@ -119,6 +121,8 @@ docker run --gpus all -p 8080:8080 \
 ```
 
 Same weights, same API, same output as `:gpu`: the vectors are identical, or agree to cosine ≥ 0.9998, depending on the model; see [Sizing & Hardware](https://github.com/jina-ai/jina-on-prem/wiki/Sizing-And-Hardware#gpu-dynamic-batching-the-gpu-opt-images). Every task the model publishes behaves as it does on `:gpu`. dtype is fp16 by default, matching the stock `:gpu` image, or the model's `gpu_dtype` where the catalog sets one (the multilingual v2 text models use float32; `jina-embeddings-v2-base-en` uses the default).
+
+`-e JINA_BATCH=1` enables the same batcher on a plain `:gpu` embedding image; `JINA_BATCH_TOKENS` and `JINA_BATCH_WAIT_MS` apply only while batching is on.
 
 Where the batcher earns its keep, and where it does not:
 
@@ -227,7 +231,7 @@ This repository's toolkit source (CLI and server) is licensed under the Apache L
 
 - **Zero-dep CLI**: `jina-on-prem.py` uses Python stdlib only
 - **Weights baked in**: multi-stage Docker build downloads weights at bundle time; `HF_HUB_OFFLINE=1` + `TRANSFORMERS_OFFLINE=1` enforced at runtime
-- **No connection of its own**: the server opens nothing outbound on its own initiative. It will fetch an `http(s)` image or video URL when a *request* contains one - reachability is your network's decision, and `--network none` still serves every model. Only `http`/`https` and inline `data:` URLs are read, capped at 10 MB with an 8s budget, unless the model's catalog entry sets its own size cap (the OCR model allows a scanned page)
+- **No connection of its own**: the server opens nothing outbound on its own initiative. It will fetch an `http(s)` image, audio, video or PDF URL when a *request* contains one, and only on a multimodal model - reachability is your network's decision, and `--network none` still serves every model. Only `http`/`https` and inline `data:` URLs are read, capped at 10 MB with an 8s budget, unless the model's catalog entry sets its own size cap (the OCR model allows a scanned page)
 - **Wolfi images**: `Dockerfile.gpu` (CUDA from the PyTorch wheels, FP16) and `Dockerfile.cpu`. The prebuilt images are distroless, with no shell or package manager, and run as a non-root user. Models served on vLLM are the exception: `Dockerfile.vllm`, on vLLM's own release image (see above)
 - **Per-model pinned deps**: `catalog.json` `deps` field drives exact versions per model; a vLLM-served model takes vLLM's pins from its Dockerfile instead
 - **Multi-schema API**: Jina, OpenAI, Voyage AI, Cohere, Gemini - all active simultaneously
@@ -236,7 +240,7 @@ This repository's toolkit source (CLI and server) is licensed under the Apache L
 
 ### Serve without Docker
 
-Choose a catalog model id, then install the exact pins from its `deps` block in `models/catalog.json`. The model id selects the model family and task wiring; `--local-path` only replaces where the weights are read from. `serve` is for Transformers-served models; use the Docker image for `jina-ocr-v1` and `jina-decision-v1`.
+Choose a catalog model id, then install the exact pins from its `deps` block in `models/catalog.json`. The model id selects the model family and task wiring; `--local-path` only replaces where the weights are read from. `serve` targets Transformers-served models; the Docker image is the supported path for `jina-ocr-v1` and `jina-decision-v1`.
 
 ```bash
 MODEL=jina-embeddings-v5-text-nano

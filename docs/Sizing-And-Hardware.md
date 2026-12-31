@@ -33,12 +33,12 @@ As a rough guide, under 10 QPS sustained CPU is fine and cheaper; above 10 QPS o
 | CPU images | Any x86_64 Linux host |
 | NVIDIA L4, A10G, A100, H100 | Supported by every GPU image, subject to the image's CUDA label and driver; OCR throughput on H100 has not been measured on-prem |
 | NVIDIA RTX PRO 6000 (Blackwell) | Supported by the vLLM-served `jina-ocr-v1` and `jina-decision-v1` images; a Transformers GPU image ships PyTorch's CUDA 12.6 wheels, which have no Blackwell kernels, and needs a cu128 build that is not tested |
-| NVIDIA DGX Spark / GB10, Grace, other ARM64 GPU hosts | Not supported by prebuilt images; an arm64 GPU build needs a Blackwell-capable CUDA and PyTorch stack validated for the card, and `bundle` offers no flag for it |
+| NVIDIA DGX Spark / GB10, Grace, other ARM64 GPU hosts | Not supported by prebuilt images; there is no supported native arm64 GPU build path today |
 | Docker Compose, Kubernetes | Supported; sample manifests in the repo; Kubernetes needs the NVIDIA device plugin |
 | Podman / OpenShift | The image is a normal OCI image; rootless Podman needs CDI (`--device nvidia.com/gpu=all`) instead of Docker's `--gpus all`, and OpenShift needs an SCC that permits UID 65532 and writable `/tmp`; commands in [Deployment Patterns -> Internal registry, Podman and systemd](Deployment-Patterns#internal-registry-podman-and-systemd) |
 | Offline registry | Tag and push the loaded `jina/<model>:<runtime>` image to your internal registry with `skopeo copy docker-daemon:... docker://...` or `docker push`; full transfer sequence in [Deployment Patterns -> Internal registry, Podman and systemd](Deployment-Patterns#internal-registry-podman-and-systemd) |
 
-Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels. The vLLM images carry their own CUDA version in the same `ai.jina.cuda.version` label: read it from the image you pulled (the published `jina-ocr-v1:gpu` reports 12.9, `jina-decision-v1:gpu` and an image bundled from this repo report 13.2). A driver older than the label falls back to CPU on Transformers images, while the vLLM images fail because they have no CPU path.
+Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels. The vLLM images carry their own CUDA version in the same `ai.jina.cuda.version` label: read it from the image you pulled (the published `jina-ocr-v1:gpu` reports 12.9, `jina-decision-v1:gpu` and an image bundled from this repo report 13.2). A driver older than the label falls back to CPU on Transformers images, while the vLLM images fail because they have no CPU path. For drivers that support CUDA 11.8 but not 12.6, the four v5 embedding models (`jina-embeddings-v5-text-small`, `jina-embeddings-v5-text-nano`, `jina-embeddings-v5-omni-small`, `jina-embeddings-v5-omni-nano`) also publish `:gpu-cu118` tags carrying CUDA 11.8 in the `ai.jina.cuda.version` label.
 
 ## Per-model VRAM and recommended GPU
 
@@ -62,6 +62,8 @@ Prebuilt GPU images carry PyTorch's CUDA 12.6 wheels. The vLLM images carry thei
 Min VRAM is what the model itself needs; any GPU with at least that much runs it. Recommended GPU is a common, cost-effective card, not a minimum. Full per-model VRAM in the [Model Catalog](Model-Catalog).
 
 An L4 (24 GB) is a cost-effective default. Every model in the catalog fits on one, `jina-embeddings-v4` included, and 24 GB is the minimum `jina-ocr-v1` and `jina-decision-v1` are tested on. An A10G or an A100 works as well where your cloud offers those instead; pick an A100 when you need lower latency.
+
+`vram_gb` is GPU memory; a `:cpu` image keeps the weights in host RAM and a request's peak grows with its tokens, so size host RAM from model size plus request length and measure on your workload. The measured CPU numbers for listwise rerankers are in [Reranker host memory](#reranker-host-memory).
 
 ## Document OCR (`jina-ocr-v1`)
 
@@ -210,7 +212,7 @@ For higher throughput:
 
 ## GPU dynamic batching: the `:gpu-opt` images
 
-![GPU dynamic batching](images/gpu-dynamic-batching.svg)
+![GPU dynamic batching](images/gpu-dynamic-batching-v2.svg)
 
 A `:gpu` container runs one forward pass at a time, so if your clients each send one input and there are many of them, they queue. The `:gpu-opt` tag is the same image with a server-side batcher enabled: one GPU worker collects whatever requests are in flight, sorts them by length, packs them into a token-budgeted batch and runs them together. Published for every embedding model; rerankers, ColBERT and reader images come as `:cpu` and `:gpu` only, and `jina-ocr-v1` and `jina-decision-v1` as `:gpu` only.
 
@@ -244,7 +246,7 @@ Half are identical to the last bit. The rest differ only where a different batch
 
 To check this on your own hardware, embed the same inputs against both images and compare. No special tooling is needed, since both accept the identical request.
 
-Tuning, if the defaults do not fit: `JINA_BATCH_TOKENS` (token budget per batch), `JINA_BATCH_WAIT_MS` (how long the worker waits for more requests before running), `JINA_DTYPE`. By default the token budget is measured from the GPU at startup.
+Tuning, if the defaults do not fit: `JINA_BATCH_TOKENS` (token budget per batch), `JINA_BATCH_WAIT_MS` (how long the worker waits for more requests before running), `JINA_DTYPE`. By default the token budget is measured from the GPU at startup. `-e JINA_BATCH=1` turns the same batcher on in a plain `:gpu` embedding image; `JINA_BATCH_TOKENS` and `JINA_BATCH_WAIT_MS` only apply while batching is on.
 
 ## Deployment topologies
 

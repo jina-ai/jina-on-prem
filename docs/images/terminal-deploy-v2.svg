@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 690" role="img" aria-label="Terminal session: a health check returning status, model, device, ready and multimodal, then an embedding request with the Content-Type header returning an embedding of length 768">
+<title>Terminal health check and embedding request against a local container</title>
+<rect width="1600" height="690" fill="#FFFFFF"/>
+<defs><clipPath id="card"><rect x="2" y="2" width="1596" height="686" rx="18"/></clipPath></defs>
+<rect x="2" y="2" width="1596" height="686" rx="18" fill="#FCFBF7" stroke="#D9D3C5" stroke-width="2"/>
+<g clip-path="url(#card)">
+<rect x="2" y="2" width="1596" height="56" fill="#F1EDE2"/>
+<path d="M 2 58 H 1598" stroke="#E2DCCE" stroke-width="2"/>
+<circle cx="38" cy="30" r="7" fill="#D9573F"/>
+<circle cx="64" cy="30" r="7" fill="#D9A53F"/>
+<circle cx="90" cy="30" r="7" fill="#5FA463"/>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="30">
+<text x="48" y="108" fill="#12233F"><tspan fill="#F06A1F" font-weight="700">$</tspan><tspan dx="16" font-weight="600">curl -s localhost:8080/health | jq &#x27;{status, model, device, ready, multimodal}&#x27;</tspan></text>
+<text x="48" y="153" fill="#12233F" xml:space="preserve">{</text>
+<text x="48" y="198" fill="#12233F" xml:space="preserve">  &quot;status&quot;: &quot;ok&quot;,</text>
+<text x="48" y="243" fill="#B4471B" xml:space="preserve">  &quot;model&quot;: &quot;jina-embeddings-v5-text-nano&quot;,</text>
+<text x="48" y="288" fill="#12233F" xml:space="preserve">  &quot;device&quot;: &quot;cpu&quot;,</text>
+<text x="48" y="333" fill="#12233F" xml:space="preserve">  &quot;ready&quot;: true,</text>
+<text x="48" y="378" fill="#12233F" xml:space="preserve">  &quot;multimodal&quot;: false</text>
+<text x="48" y="423" fill="#12233F" xml:space="preserve">}</text>
+<text x="48" y="513" fill="#12233F"><tspan fill="#F06A1F" font-weight="700">$</tspan><tspan dx="16" font-weight="600">curl -s http://localhost:8080/v1/embeddings \</tspan></text>
+<text x="48" y="558" fill="#12233F" xml:space="preserve">  -H &#x27;Content-Type: application/json&#x27; \</text>
+<text x="48" y="603" fill="#12233F" xml:space="preserve">  -d &#x27;{&quot;input&quot;:[&quot;Hello world&quot;]}&#x27; | jq &#x27;.data[0].embedding | length&#x27;</text>
+<text x="48" y="648" fill="#B4471B" font-weight="700">768</text>
+</g>
+</svg>

@@ -50,7 +50,7 @@ with ReaderLM]
 | Multi-GPU sharding | tensor parallelism, pipeline parallelism | one model per container |
 | OpenAI compat | yes (chat completions, embeddings) | yes (embeddings, chat completions) |
 | Air-gap story | works offline if you preload, no toolchain | full bundle-and-transfer toolchain |
-| Multimodal | growing (image-text models) | yes (omni audio/video/PDF, clip text+image, v4 text+image, reranker-m0) |
+| Multimodal | growing (image-text models) | yes (omni audio/video/PDF, clip text+image, v4 text+image; reranker-m0 is served text-only here) |
 
 jina-on-prem serves embeddings and reranking on its own runtime, and adds the multi-schema API, offline bundling and the license gate on top. It uses vLLM for `jina-ocr-v1` and `jina-decision-v1`, on an in-process engine behind the same port, license gate and air-gap bundle as every other model, so you do not run vLLM yourself to get them.
 

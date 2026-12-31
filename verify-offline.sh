@@ -276,12 +276,16 @@ PYEOF
 
 test_image() {
     local IMAGE="$1"
-    local NAME="airgap-$(echo "$IMAGE" | tr '/:.' '---')"
+    # '@' is legal in a reference and illegal in a container name, so digest
+    # references become a valid name too.
+    local NAME="airgap-$(echo "$IMAGE" | tr '/:.@' '----' | cut -c1-120)"
     echo "--- $IMAGE ---" | tee -a "$LOGFILE"
 
     # Running a GPU image without --gpus all silently exercises the CPU
-    # fallback and would pass while the GPU path is broken.
-    if [[ ( "$IMAGE" == *:gpu || "$IMAGE" == *:gpu-opt ) && "${GPU:-0}" != "1" ]]; then
+    # fallback and would pass while the GPU path is broken. Every GPU tag
+    # shape counts: :gpu, :gpu-opt, :gpu-cu118, and the -<sha> variants.
+    local TAG="${IMAGE##*:}"
+    if [[ "$TAG" == gpu* && "${GPU:-0}" != "1" ]]; then
         echo "  FAIL: GPU image requires GPU=1 (without --gpus all it would test the CPU fallback)" | tee -a "$LOGFILE"
         FAILED=$((FAILED + 1))
         return
@@ -289,7 +293,7 @@ test_image() {
 
     docker rm -f "$NAME" >/dev/null 2>&1
     if ! docker run --rm -d --name "$NAME" --network none --shm-size=2g \
-            -e JINA_LICENSE_MODE=off -e VERIFY_GPU="${GPU:-0}" "${GPU_ARGS[@]}" "$IMAGE" >/dev/null; then
+            -e JINA_LICENSE_MODE=off -e VERIFY_GPU="${GPU:-0}" "${GPU_ARGS[@]+"${GPU_ARGS[@]}"}" "$IMAGE" >/dev/null; then
         echo "  FAIL: container would not start" | tee -a "$LOGFILE"
         FAILED=$((FAILED + 1))
         return
@@ -320,18 +324,6 @@ test_image() {
         return
     fi
 
-    # transformers logs "A new version of the following files was downloaded
-    # from <hub url>" whenever it stages a trust_remote_code .py at runtime.
-    # Nothing is fetched -- --network none makes that impossible -- but it means
-    # the build failed to pre-stage that code, and anyone reading the log
-    # cannot tell the difference from a real egress attempt.
-    local LEAKED=0
-    if docker logs "$NAME" 2>&1 | grep -q "was downloaded from"; then
-        LEAKED=1
-        echo "  FAIL: model code staged at runtime, not at build time" | tee -a "$LOGFILE"
-        docker logs "$NAME" 2>&1 | grep -A 3 "was downloaded from" >> "$LOGFILE"
-    fi
-
     # docker cp, not a shell pipe: the image need not have a shell.
     local PROBE_FILE
     PROBE_FILE=$(mktemp)
@@ -344,6 +336,19 @@ test_image() {
     OUTPUT=$(docker exec "$NAME" python /tmp/airgap_probe.py 2>&1)
     local RC=$?
     echo "  $OUTPUT" | tee -a "$LOGFILE"
+
+    # transformers logs "A new version of the following files was downloaded
+    # from <hub url>" whenever it stages a trust_remote_code .py at runtime.
+    # Nothing is fetched -- --network none makes that impossible -- but it means
+    # the build failed to pre-stage that code, and anyone reading the log
+    # cannot tell the difference from a real egress attempt. Checked after the
+    # probe too, because the first request can stage a module the load did not.
+    local LEAKED=0
+    if docker logs "$NAME" 2>&1 | grep -q "was downloaded from"; then
+        LEAKED=1
+        echo "  FAIL: model code staged at runtime, not at build time" | tee -a "$LOGFILE"
+        docker logs "$NAME" 2>&1 | grep -A 3 "was downloaded from" >> "$LOGFILE"
+    fi
     if [ "$RC" -eq 0 ] && [ "$LEAKED" -eq 0 ]; then
         echo "  PASS" | tee -a "$LOGFILE"
         PASSED=$((PASSED + 1))
