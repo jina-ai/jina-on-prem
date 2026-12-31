@@ -153,7 +153,7 @@ except Exception as e:
     print(f"SentenceTransformer pre-load failed ({type(e).__name__}: {e})")
 
 if not _preloaded:
-    # VLM / chat models (jina-vlm, ReaderLM, etc.) are not SentenceTransformer-compatible.
+    # Chat models (ReaderLM, etc.) are not SentenceTransformer-compatible.
     # Load via AutoProcessor + AutoModelForCausalLM to materialize modeling_*.py /
     # processing_*.py / image_processing_*.py into the dynamic module cache.
     try:

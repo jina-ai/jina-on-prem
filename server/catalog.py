@@ -73,13 +73,41 @@ def _load() -> dict:
 _catalog: dict = _load()
 
 
+def _entry(model_id: str) -> Optional[dict]:
+    short_id = model_id.split("/")[-1]
+    entry = _catalog.get(short_id) or _catalog.get(model_id)
+    if entry is None:
+        # Also resolve by the full hf_repo recorded in the catalog (the
+        # quantized decision checkpoint id differs from its catalog id).
+        entry = next(
+            (
+                m
+                for m in _catalog.values()
+                if m.get("hf_repo") == model_id
+                or m.get("hf_repo", "").split("/")[-1] == short_id
+            ),
+            None,
+        )
+    return entry
+
+
 def is_known(model_id: str) -> bool:
     """Does this project ship that model at all?
 
     The difference decides what a wrong `model` field is told to do: pull a
     different image of ours, or stop naming another vendor's model.
     """
-    return model_id.split("/")[-1] in _catalog or model_id in _catalog
+    return _entry(model_id) is not None
+
+
+def ids_with_modality(modality: str) -> tuple[str, ...]:
+    """Catalog ids whose modality is ``modality``, sorted.
+
+    Derived from the catalog so a refusal message cannot advertise a model
+    this project does not ship.
+    """
+    return tuple(sorted(entry["id"] for entry in _catalog.values()
+                        if entry.get("modality", "text") == modality))
 
 
 def ids_with_modality(modality: str) -> tuple[str, ...]:
@@ -93,8 +121,8 @@ def ids_with_modality(modality: str) -> tuple[str, ...]:
 
 
 def spec_for(model_id: str) -> ModelSpec:
-    short_id = model_id.split("/")[-1] if "/" in model_id else model_id
-    entry = _catalog.get(short_id) or _catalog.get(model_id)
+    short_id = model_id.split("/")[-1]
+    entry = _entry(model_id)
     if entry is None:
         # Also resolve by the full hf_repo recorded in the catalog (the
         # quantized decision checkpoint id differs from its catalog id).

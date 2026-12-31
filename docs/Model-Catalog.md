@@ -1,4 +1,4 @@
-All 32 models supported by jina-on-prem, maintained from [`models/catalog.json`](https://github.com/jina-ai/jina-on-prem/blob/main/models/catalog.json), which is the source of truth for every field below.
+All 32 models supported by jina-on-prem, generated from [`models/catalog.json`](https://github.com/jina-ai/jina-on-prem/blob/main/models/catalog.json), which is the source of truth for every field below.
 
 **License note**: Models tagged `CC-BY-NC-4.0` need a commercial license for production use. Contact [Elastic sales](https://www.elastic.co/contact). **License category** is the `category` a license key has to name to cover the model (see [Licensing](Licensing)); it groups models by how they are sold, so it can differ from the section a model is listed under. **Parameters** for `jina-embeddings-v5.1-omni` count all four task adapters (2.13B small, 1.22B nano); merging one adapter leaves 1.56B and 0.95B.
 
@@ -62,7 +62,7 @@ All 32 models supported by jina-on-prem, maintained from [`models/catalog.json`]
 
 | Model | Prebuilt | Params | VRAM | Context | Output | Modality | License | License category |
 |---|---|---|---|---|---|---|---|---|
-| `jina-decision-v1` | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-decision-v1) | 25.2B | ~24GB | 32K per question (256K native) | - | text | CC-BY-NC-4.0 | `decision` |
+| `jina-decision-v1` | [gpu](https://github.com/orgs/jina-ai/packages/container/package/jina-on-prem%2Fjina-decision-v1) | 25.2B | ~24GB | 32K | - | text | CC-BY-NC-4.0 | `decision` |
 
 ## Picking a model
 

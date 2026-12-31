@@ -216,8 +216,16 @@ Timing is reported in the `X-Jina-Elapsed-Ms` and `X-Jina-Tok-Per-S` response he
 
 The v5.1 and v5 omni models accept text, image, audio, video and PDF. `jina-clip-v1` and `jina-clip-v2` accept text and image; `jina-embeddings-v4` accepts text and image; `jina-reranker-m0` accepts text and image query/document pairs. Media can be sent as inline base64, as a `data:` URL, or as an `http(s)` URL that the server fetches under a size cap, a timeout and a redirect limit, the constants at the top of `server/media.py`. In an air-gapped network a URL fetch fails, so send media inline there. 10 MB per input by default; a model whose catalog entry sets `max_media_bytes` allows that much instead.
 
+Each input is keyed by its modality, as on api.jina.ai: `{"image": ...}`, `{"audio": ...}`, `{"video": ...}` or `{"pdf": ...}`, with a URL, a `data:` URL or bare base64 as the value. The typed parts other schemas use are accepted too.
+
 ```bash
-# Image-only embedding
+# Text, then an image -> one embedding each
+curl -s http://localhost:8080/v1/embeddings \
+  -H 'Content-Type: application/json' \
+  -d '{"input": [{"text": "A red square"},
+                 {"image": "data:image/png;base64,<B64>"}]}'
+
+# The same image as a typed part
 curl -s http://localhost:8080/v1/embeddings \
   -H 'Content-Type: application/json' \
   -d '{"input": [{"type": "image_base64",
@@ -236,13 +244,12 @@ Text-only models return HTTP 400 with a helpful list of multimodal-capable model
 
 ### PDF (v5-omni / v5.1-omni)
 
-The v5-omni and v5.1-omni models embed a PDF as one vector per page: each page is rendered to an image, and `data[i].index` is the page number, starting at 0. Send it as a `pdf_base64` part, or in any field that takes an image (a PDF is recognised by its bytes).
+The v5-omni and v5.1-omni models embed a PDF as one vector per page: each page is rendered to an image, and `data[i].index` is the page number, starting at 0. Send it as `{"pdf": ...}`, as a `pdf_base64` part, or in any field that takes an image (a PDF is recognised by its bytes).
 
 ```bash
 curl -s http://localhost:8080/v1/embeddings \
   -H 'Content-Type: application/json' \
-  -d '{"input": {"type": "pdf_base64",
-                 "pdf_base64": {"base64": "<B64>", "mime_type": "application/pdf"}}}'
+  -d '{"input": {"pdf": "data:application/pdf;base64,<B64>"}}'
 ```
 
 A PDF must be the only input in the request. Next to other inputs, or in a `content` block with other parts, it is refused with HTTP 422. The page limit, the size limit and the render resolution are in the model's `pdf` entry in `models/catalog.json`. Gemini's `embedContent` returns one embedding per content, so it takes a single-page PDF and refuses a longer one with HTTP 422. Other multimodal models refuse PDF with HTTP 400.

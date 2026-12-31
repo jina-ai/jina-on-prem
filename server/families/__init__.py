@@ -83,9 +83,7 @@ class Family(ABC):
         """Base task names this model recognises, read off the model itself.
 
         Not from the catalog's ``tasks`` list: that field is documentation and
-        has drifted -- it says ``techqa`` for code-embeddings where both the
-        public API (``qa.query``) and the model's own prompts (``qa_query``)
-        say ``qa``.
+        can drift from the prompts the model actually carries.
 
         Two prompt-key conventions exist and only one of them names tasks. v3
         keys by task (``retrieval.query``), code-embeddings by task and role

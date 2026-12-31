@@ -1,6 +1,7 @@
 import base64
 import io
 import math
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -75,6 +76,18 @@ VIDEO_MIMES = {
     "video/x-ms-wmv",
 }
 PDF_MIME = "application/pdf"
+
+# Jina's own media parts: `{"image": ...}` and its siblings, keyed by modality
+# with no `type`, each read as this MIME type when the bytes do not say.
+JINA_MEDIA_MIMES = {
+    "image": "image/jpeg",
+    "audio": "audio/wav",
+    "video": "video/mp4",
+    "pdf": PDF_MIME,
+}
+
+# RFC 3986's scheme. Base64 has no colon, so a value that has one is a URL.
+_URL_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:")
 
 
 @dataclass(frozen=True)
@@ -242,6 +255,22 @@ def _from_url_or_data(url: str, default_mime: str = "") -> list:
     return [_bytes_to_st_input(raw, mime or default_mime)]
 
 
+def _from_jina_value(part: dict, key: str) -> list:
+    """Jina's ``{"image": ...}``, read as the hosted API reads it: an http(s)
+    URL, a data: URL, or bare base64.
+
+    The scheme is matched rather than parsed: ``urlsplit`` caches its
+    arguments, and this value can be megabytes of base64.
+    """
+    value = part[key]
+    if not isinstance(value, str) or not value:
+        raise BadRequest(f"{key} must be a URL, a data: URL, or base64")
+    if _URL_SCHEME.match(value):
+        return _from_url_or_data(value, JINA_MEDIA_MIMES[key])
+    raw, _ = _decode_b64(value)
+    return [_bytes_to_st_input(raw, JINA_MEDIA_MIMES[key])]
+
+
 def _detect_mime(raw: bytes, hint: str = "") -> str:
     """Detect MIME type from magic bytes; fall back to hint."""
     if raw[:8] == b"\x89PNG\r\n\x1a\n":
@@ -397,6 +426,7 @@ def _parse_content_part(part: dict) -> list:
 
     Handles:
     - {"type": "text", "text": "..."}
+    - {"image": "https://..." | "data:..." | "<base64>"}            (Jina; also audio, video, pdf)
     - {"type": "image", "format": "base64", "value": "..."}         (Elastic format)
     - {"type": "image_url", "image_url": {"url": "https://..."}}    (Cohere/Voyage)
     - {"type": "image_base64", "image_base64": "data:..." | {...}}
@@ -442,6 +472,13 @@ def _parse_content_part(part: dict) -> list:
     if t == "pdf_base64" or "pdf_base64" in part:
         return _parse_typed_base64(part, "pdf_base64", PDF_MIME)
 
+    # Jina: {"image": "..."} and likewise audio, video and pdf -- untyped, as
+    # its {"text": ...} is.
+    if not t:
+        for key in JINA_MEDIA_MIMES:
+            if key in part:
+                return _from_jina_value(part, key)
+
     raise BadRequest(f"Unknown content part type: '{t}'")
 
 
@@ -457,12 +494,13 @@ def _parse_openai_item(item) -> list:
 
     Supported formats:
     1. "plain text"
-    2. {"type": "text", "text": "..."}
-    3. {"type": "image", "format": "base64", "value": "..."}                    (Elastic)
-    4. {"type": "image_base64", "image_base64": {"base64": "...", "mime_type": "..."}}
-    5. {"type": "audio_base64", "audio_base64": {"base64": "...", "mime_type": "..."}}
-    6. {"type": "video_base64", "video_base64": {"base64": "...", "mime_type": "..."}}
-    7. {"content": [...]}  fused multimodal block -> parts merged into ONE embedding
+    2. {"type": "text", "text": "..."} or {"text": "..."}
+    3. {"image": "..."}, {"audio": "..."}, {"video": "..."}, {"pdf": "..."}     (Jina)
+    4. {"type": "image", "format": "base64", "value": "..."}                    (Elastic)
+    5. {"type": "image_base64", "image_base64": {"base64": "...", "mime_type": "..."}}
+    6. {"type": "audio_base64", "audio_base64": {"base64": "...", "mime_type": "..."}}
+    7. {"type": "video_base64", "video_base64": {"base64": "...", "mime_type": "..."}}
+    8. {"content": [...]}  fused multimodal block -> parts merged into ONE embedding
     """
     if isinstance(item, str):
         return [item]

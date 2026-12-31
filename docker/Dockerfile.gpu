@@ -30,8 +30,8 @@ ARG BASE=public
 # Pinned to the versions inside the official builder, so a bundle runs the
 # published images' interpreter. Both, because wolfi-base ships an older
 # libcrypto.so.4 that apk keeps for an unpinned python-3.11, and hashlib breaks.
-ARG PY_APK_VER=3.11.18-r1
-ARG OPENSSL_APK_VER=4.0.3-r8
+ARG PY_APK_VER=3.11.18-r2
+ARG OPENSSL_APK_VER=4.0.5_git20261222-r0
 
 # The PyTorch wheel index decides which CUDA runtime the image ships, and torch
 # on a host driver older than that runtime runs on the CPU without an error. A
@@ -49,10 +49,10 @@ ARG CUDA_VERSION=12.6
 # and a runtime built from a different CPython breaks it with no build error.
 # The public builder is built on the public runtime for the same reason.
 # ---------------------------------------------------------------------------
-FROM docker.elastic.co/wolfi/python:3.11-dev@sha256:b129b7001efac12aae577a0508c89acf628bb21904176e8882e3a1d97443e9ed AS builder-official
-FROM docker.elastic.co/wolfi/python:3.11@sha256:7009066e9627ad922f44143f3f41fe542b771ebfc1e206844a83e2ce9678ee43 AS runtime-official
+FROM docker.elastic.co/wolfi/python:3.11-dev@sha256:93cae0516b9b8d88926724786e498ea9eb9ef9f652b2e4511b696f07848eb8f8 AS builder-official
+FROM docker.elastic.co/wolfi/python:3.11@sha256:9abd90a055bd5bed18118cc9d6122039051f3bac0d3a32a2f609c73e9b8a54bd AS runtime-official
 
-FROM cgr.dev/chainguard/wolfi-base@sha256:771146c2dfc880902a185f060c3db5571473c46b267edd98c3119c83068dfb61 AS runtime-public
+FROM cgr.dev/chainguard/wolfi-base@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc AS runtime-public
 ARG PY_APK_VER
 ARG OPENSSL_APK_VER
 RUN apk add --no-cache python-3.11=${PY_APK_VER} \

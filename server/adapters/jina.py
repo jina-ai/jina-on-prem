@@ -367,17 +367,21 @@ def embedding_data(vectors, request: EmbeddingsRequest) -> list:
     ]
 
 
-def query_text(query: Union[str, dict]):
-    """A rerank query is a string, or `{"text": ...}` / `{"image": ...}` for
-    the multimodal reranker."""
+def query_text(query: Union[str, dict]) -> str:
+    """A rerank query is a string or `{"text": ...}`: every reranker here
+    scores text, so `{"image": ...}` is refused before it is decoded."""
     if isinstance(query, str):
         return query
     if "text" in query:
         return query["text"]
     if "image" in query:
         engine.require_multimodal()
-        return parse_openai_item(query)[0]
-    raise BadRequest("Query object must have a 'text' or 'image' key.", field="query")
+        raise BadRequest(
+            f"'{settings.short_model_id}' takes a text query on this server; "
+            f"image queries are not supported.",
+            field="query",
+        )
+    raise BadRequest("Query object must have a 'text' key.", field="query")
 
 
 # --- error rendering -------------------------------------------------------
